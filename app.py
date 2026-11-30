@@ -830,7 +830,14 @@ def _canal_ultimo_registro(cache):
         validos = [x for x in lst if pd.isna(tope) or x[0] <= tope + pd.Timedelta(minutes=1)]
         if not validos:
             return False
-        _, canal, forma = validos[-1]
+        f_ult, canal, forma = validos[-1]
+        # Si el último registro ES el mismo que trae el reporte (misma
+        # FechaProspecto), manda el reporte: puede que en Evolta le hayan editado
+        # el canal y PROSPECTOS todavía tenga el valor viejo (Helio 1008: el
+        # reporte ya dice INVERSIFICA y PROSPECTOS sigue con "Base UVA").
+        f_rep = pd.to_datetime(r.get("FechaProspecto"), errors="coerce")
+        if pd.notna(f_rep) and f_ult <= f_rep + pd.Timedelta(minutes=1):
+            return False
         actual = str(r.get("ComoSeEntero", "")).strip()
         if canal == actual:
             return False
