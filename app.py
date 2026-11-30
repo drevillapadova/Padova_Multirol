@@ -780,6 +780,98 @@ def _etapa_lomas_escritura(registros, flujo_caja):
     return out
 
 
+def _canal_ultimo_registro(cache):
+    """Canal de ventas y stock = el del ÚLTIMO registro de prospecto del cliente.
+
+    Los reportes de ventas y de stock de Evolta traen el ComoSeEntero del PRIMER
+    registro del cliente (su FechaProspecto). Si después el cliente volvió a
+    entrar por otro canal (p. ej. Helio 706: primero META ADS sin DNI a las 17:32,
+    luego "Feria Nexo" a las 17:36), Evolta en su ficha muestra el último, que es
+    el que se quiere ver. Aquí se busca, por DNI y proyecto, el último registro de
+    PROSPECTOS hasta la fecha de la venta (o de la separación en stock) y se usa
+    su canal y forma de contacto. El original queda en ComoSeEntero_Origen.
+    Solo cambia lo que se puede cruzar: si el cliente no tiene otro registro con
+    DNI en PROSPECTOS, se queda el canal de Evolta. Las ventas de Proper
+    (vendedor "Proper") no se tocan.
+    """
+    def _clave(proj):
+        p = str(proj or "").upper().strip()
+        return "LOMAS DE CARABAYLLO" if "LOMAS DE CARABAYLLO" in p else p
+
+    def _dni(v):
+        return re.sub(r"\.0+$", "", str(v or "").strip())
+
+    regs = {}
+    for r in cache.get("prospectos") or []:
+        dni, canal = _dni(r.get("NroDocumento")), str(r.get("ComoSeEntero", "")).strip()
+        if not dni or not canal:
+            continue
+        f = pd.to_datetime(r.get("FechaRegistro"), errors="coerce")
+        if pd.isna(f):
+            continue
+        regs.setdefault((_clave(r.get("Proyecto")), dni), []).append(
+            (f, canal, str(r.get("FormaContacto", "")).strip()))
+    for lst in regs.values():
+        lst.sort(key=lambda x: x[0])
+
+    def _es_proper(r):
+        v = re.sub(r"\s+", " ", str(r.get("Responsable") or r.get("Vendedor") or r.get("Asesor") or "")).strip().lower()
+        return v in ("proper", "proper proper")
+
+    def _corregir(r, dni, fecha_tope):
+        # Excepción: si la vendió Proper, se queda con el canal de Evolta (PROPER),
+        # aunque el cliente también haya dejado un formulario de Meta u otro canal.
+        if _es_proper(r):
+            return False
+        lst = regs.get((_clave(r.get("Proyecto")), dni))
+        if not lst:
+            return False
+        tope = pd.to_datetime(fecha_tope, errors="coerce")
+        validos = [x for x in lst if pd.isna(tope) or x[0] <= tope + pd.Timedelta(minutes=1)]
+        if not validos:
+            return False
+        _, canal, forma = validos[-1]
+        actual = str(r.get("ComoSeEntero", "")).strip()
+        if canal == actual:
+            return False
+        r["ComoSeEntero_Origen"] = actual
+        r["ComoSeEntero"] = canal
+        if forma:
+            r["FormaContacto"] = forma
+        return True
+
+    n = 0
+    for key in ("ventas", "ventas_devueltas"):
+        for r in cache.get(key) or []:
+            n += _corregir(r, _dni(r.get("NroDocumentoTitular")), r.get("FechaVenta") or r.get("FechaEntrega_Minuta"))
+    for r in cache.get("stock") or []:
+        dni = _dni(r.get("NroDocumento"))
+        if dni:
+            n += _corregir(r, dni, r.get("FechaSepDefinitiva"))
+    print(f"   -> Canal del último registro de prospecto: {n} filas corregidas")
+
+
+MODELO_POR_NUMERO_PROYECTOS = ("HELIO - SANTA BEATRIZ",)
+
+
+def _modelo_por_numero(cache):
+    """En Helio, Evolta trae algunos depas de los pisos 2 y 3 con el número de
+    depa en Modelo ("205", "306"…) en vez de su tipología. Se agrupan en su X:
+    los dos últimos dígitos del número son el modelo (205 → X05, 310 → X10),
+    igual que en el resto del edificio. El valor original queda en Modelo_Origen."""
+    n = 0
+    for key, campo_nro in (("stock", "NroInmuebleActual"), ("ventas", "NroInmueble"), ("ventas_devueltas", "NroInmueble")):
+        for r in cache.get(key) or []:
+            if str(r.get("Proyecto", "")).upper().strip() not in MODELO_POR_NUMERO_PROYECTOS:
+                continue
+            mod = re.sub(r"\.0+$", "", str(r.get("Modelo", "")).strip())
+            if re.fullmatch(r"\d{3,4}", mod):
+                r["Modelo_Origen"] = mod
+                r["Modelo"] = "X" + mod[-2:]
+                n += 1
+    print(f"   -> Modelos numéricos agrupados en su X: {n} filas")
+
+
 def leer_tab_header(tab_key, header_row):
     """Lee una pestaña usando una fila específica como encabezado (0-indexed)."""
     try:
@@ -821,6 +913,8 @@ def actualizar_cache():
                                   if str(r.get("EstadoOC", "")).strip() == "Devuelto"]
     _cache["ventas"] = [r for r in _cache["ventas"]
                         if str(r.get("EstadoOC", "")).strip() == "Activo"]
+    _canal_ultimo_registro(_cache)
+    _modelo_por_numero(_cache)
     # FechaVisita es el campo canónico confirmado en el Google Sheets de visitas
     _cache["updated_at"] = datetime.now(LIMA).strftime("%d/%m/%Y %H:%M")
     print(f"   -> Cache OK · {_cache['updated_at']}")
