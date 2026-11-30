@@ -10725,9 +10725,9 @@ function _mkPorProy(ventas, nMeses){
 }
 
 // ── Proyectos propios (Padova y Mirano): NO se usan los datos del estudio de mercado,
-// se arman con nuestra base real. Ventas = minutas de Ventas (fecha de venta) +
-// separaciones vigentes de Stock (fecha de separación). Fichas (total de deptos,
-// vendidos, metrajes, precios) = Stock. Solo departamentos. m² = área techada + 50% libre.
+// se arman con nuestra base real. Ventas = solo minutas de Ventas (fecha de venta);
+// las separaciones NO cuentan. Fichas (total de deptos, vendidos, metrajes, precios)
+// = Stock. Solo departamentos. m² = área techada + 50% libre.
 const MK_PROPIOS = {
   'DOMINGO ORUE 915||PADOVA':'DOMINGO ORUE',
   'HELIO SANTA BEATRIZ||PADOVA':'HELIO - SANTA BEATRIZ',
@@ -10784,15 +10784,6 @@ function _mkAplicarReal(){
     const tc = +v.PrecioVenta ? precio/(+v.PrecioVenta) : 1; // precio lista a soles si la venta fue en dólares
     nuevas.push(fila(ficha, u, precio, (+v.PrecioLista||0)*tc, fecha));
   });
-  unidades.forEach((s,u)=>{
-    if(!normStr(s.Estado).includes('separac')) return;
-    const ficha = fichas.get(u.split('|')[0]);
-    const fecha = String(_flIsoFecha(s.FechaSepDefinitiva)||'').slice(0,10);
-    const precio = +s.PrecioVentaSoles || +s.PrecioVenta || 0;
-    if(!ficha || !fecha || !precio) return;
-    const tc = +s.PrecioVenta ? precio/(+s.PrecioVenta) : 1;
-    nuevas.push(fila(ficha, s, precio, (+s.PrecioLista||0)*tc, fecha));
-  });
   // Fichas con los números reales
   fichas.forEach((ficha, p)=>{
     if(!ficha._mkOrig) ficha._mkOrig = Object.assign({}, ficha);
@@ -10804,7 +10795,7 @@ function _mkAplicarReal(){
     Object.assign(ficha, {
       _mkReal: true,
       unidades_totales: us.length,
-      unidades_vendidas: us.filter(s=>!/disponib|bloque/.test(normStr(s.Estado))).length,
+      unidades_vendidas: us.filter(s=>!/disponib|bloque|separac|pagando/.test(normStr(s.Estado))).length,
       area_min: areas.length ? Math.min(...areas) : ficha._mkOrig.area_min,
       area_max: areas.length ? Math.max(...areas) : ficha._mkOrig.area_max,
       precio_promedio: prom(mias, x=>x.precio_venta) || ficha._mkOrig.precio_promedio,
