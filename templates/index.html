@@ -448,6 +448,19 @@ html.dark .pr-sw i{background:#475569}
 .mk-pill.ges-base{background:var(--mk-inset);color:var(--ink-3);font-weight:600}
 .mk-pill.ges-mid{background:var(--brand-soft);color:var(--brand)}
 .ges-tbl .mk-pill{min-height:22px;padding:0 8px;font-size:11px}
+/* ═══ META ADS · Campañas y calidad de leads ═══ */
+#panel-funnelmkt .meta-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1300px){ #panel-funnelmkt .meta-kpis{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.meta-tbl{min-width:1120px}
+.meta-tbl .meta-sub{display:block;font-size:10.5px;color:var(--ink-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.meta-exp{flex:none;width:18px;height:18px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink-3);font-size:10px;line-height:1;cursor:pointer;padding:0;margin-top:1px}
+.meta-exp:hover{border-color:var(--brand);color:var(--brand)}
+.meta-tbl tr.meta-subrow td{background:var(--mk-inset);font-size:11.5px}
+.meta-tbl td:first-child{overflow:hidden}
+#panel-funnelmkt .meta-tbl .ges-nom{white-space:normal;word-break:break-word;line-height:1.25}
+#panel-funnelmkt .meta-tbl td{overflow:visible;text-overflow:clip}
+#panel-funnelmkt .meta-tbl td small{white-space:normal;overflow-wrap:anywhere}
+#panel-funnelmkt .meta-tbl .mk-pill{white-space:normal;line-height:1.15;padding:3px 8px;text-align:center}
 .pr-pie{margin:0;padding:0 20px 16px;font-size:11.5px;color:var(--ink-4)}
 .pr-ins li{font-size:12.5px}
 .pr-tblwrap{overflow:auto;max-height:640px;border-top:1px solid var(--line-2);margin:0 0 6px}
@@ -2556,14 +2569,16 @@ let _dirTabModo = 'ventas'; // 'ventas' | 'sep'
 // Ancho (px) de cada columna: el mismo en ventas y separaciones para que se vean iguales
 const _DIR_TAB_PROY_PCT = 10; // % del ancho para Proyecto: el mismo en ventas y separaciones
 // Peso de cada columna (≈ px que necesita su contenido); se reparten el 90% restante
-const _DIR_TAB_PESO = {'Cliente':124,'DNI':100,'Inmueble':62,'Torre':56,'Canal':88,'Contacto':76,'Precio':124,'Moneda':60,'m²':50,'Crédito':84,'Entidad':88,'Estado':88,'F. Venta':86,'F. Separación':92};
-const _DIR_TAB_TEXTO = ['Proyecto','Cliente','Canal','Contacto','Crédito','Entidad','Estado']; // pueden bajar de línea
+const _DIR_TAB_PESO = {'Cliente':124,'DNI':100,'Inmueble':62,'Tipo':84,'Torre':56,'Canal':88,'Contacto':76,'Precio':124,'Moneda':60,'m²':50,'Crédito':84,'Entidad':88,'Estado':88,'F. Venta':86,'F. Separación':92};
+const _DIR_TAB_TEXTO = ['Proyecto','Cliente','Tipo','Canal','Contacto','Crédito','Entidad','Estado']; // pueden bajar de línea
 const _dirTabFechaIso = r => _dirTabModo==='sep' ? _flIsoFecha(r.FechaSepDefinitiva) : _flIsoFecha(r.FechaVenta||r.FechaEntrega_Minuta);
 const _dirTabColsBase = [
   {label:'Proyecto',   align:'left',   get:r=>_flProjShort(r.Proyecto)||'—'},
   {label:'Cliente',    align:'left'  , get:r=>_flNombreCompleto(r)},
   {label:'DNI',        align:'center', get:r=>_flDNI(r)},
   {label:'Inmueble',   align:'center', get:r=>String(r.NroInmueble||'').trim().replace(/\.0+$/,'')||'—'},
+  // Tipo de unidad: solo se muestra si en la tabla hay más de un tipo (filtro Tipo = Todos)
+  {label:'Tipo',       align:'center', get:r=>_flTitleCase(String(r.TipoInmueble||'').trim().toLowerCase())||'—', soloVariosTipos:true},
   {label:'Torre',      align:'center', get:r=>r._torre!==undefined?r._torre:_torreDe(r), soloTorre:true},
   {label:'Canal',      align:'center', get:r=>_flCanal(r)},
   {label:'Contacto',   align:'center', get:r=>_flTitleCase(String(r.FormaContacto||'').trim())||'—'},
@@ -2614,6 +2629,7 @@ function _renderDirTablaDetalle(vGlob, modo, hist){
   });
   _dirTabRows = _dirTabModo==='sep' ? vGlob : vGlob.map(r=>Object.assign({}, r, {_m2: area[_m2Key(r.Proyecto, nro(r.NroInmueble), r.NroDocumentoTitular)]||0}));
   _dirTabColsAct = _colsConTorre(_dirTabCols, _dirTabRows);
+  if(new Set(_dirTabRows.map(r=>String(r.TipoInmueble||'').trim().toUpperCase())).size<=1) _dirTabColsAct = _dirTabColsAct.filter(c=>!c.soloVariosTipos);
   _dirTabSort = null;
   wrap.innerHTML = `
   <section class="mk-card" style="margin:4px 0 16px">
@@ -3942,7 +3958,7 @@ let _flCrossSortDir = 'desc';
 let _flComp = false;
 let _flCohorte = false;
 let _flTab = 'funnel';
-let _metaSubTab = 'detalle';
+let _metaSubTab = 'crm';
 let _flExcludeExt = false;
 let _flDateFrom = '';
 let _flDateTo = '';
@@ -7136,6 +7152,149 @@ function _setMetaSubTab(tab, el){
   if(window._metaAdsLastPayload) _renderMetaAdsTab(window._metaAdsLastPayload);
 }
 
+// ── Meta Ads · Campañas y calidad de leads ──────────────────────────────────
+// Cruza cada campaña de Meta (gasto, leads, CPL) con lo que pasó con sus leads en el CRM.
+// El cruce es por utm_campaign = nombre de la campaña y, dentro de ella, utm_medium = nombre
+// del conjunto de anuncios (si el CRM aún no trae utm_medium se usa utm_term como detalle).
+// Visita / separación / venta de cada lead: por DNI o correo en el mismo proyecto, con
+// fecha igual o posterior al registro del lead.
+let _metaExp = new Set(), _metaCruPop = {};
+const _metaSubCampo = r => (r && r.utm_medium!==undefined) ? 'utm_medium' : 'utm_term';
+const _metaSubVal = r => String(r[_metaSubCampo(r)]||'').trim();
+const _metaUtmVacio = v => { const s=String(v||'').trim(); return !s || s==='nan' || s==='None' || /^(directo|organico|orgánico)$/i.test(s) || /^\d{10,}$/.test(s); };
+function _metaCruceHtml(p, j){
+  const lbl=p.label, esLomas=lbl.startsWith('LOMAS');
+  const pOk=r=>{ const rp=String(r.Proyecto||'').toUpperCase().trim(); return esLomas ? rp.startsWith('LOMAS DE CARABAYLLO') : rp===lbl; };
+  const dIni=j.desde||'', dFin=j.hasta||'';
+  const enRango=f=>{ const d=String(f||'').slice(0,10); return d && (!dIni||d>=dIni) && (!dFin||d<=dFin); };
+  const nrm=s=>normStr(String(s||'')).trim();
+  // índices de visitas / separaciones / ventas por documento o correo
+  const idx=(rows,docF,mailF,fechaF,extra)=>{ const m=new Map(); rows.forEach(r=>{ if(!pOk(r)) return; if(extra && !extra(r)) return; const f=String(r[fechaF]||'').slice(0,10); if(!f) return;
+    [String(r[docF]||'').trim(), mailF?String(r[mailF]||'').trim().toLowerCase():''].forEach((k,i)=>{ if(!k||k==='nan'||k==='0'||k==='None') return; const kk=(i?'m:':'d:')+k; if(!m.has(kk)||m.get(kk)<f) m.set(kk,f); }); }); return m; };
+  const iVis=idx(D.visitas||[],'NroDocTitular','CorreoElectronico','FechaVisita');
+  const iSep=idx(D.stock||[],'NroDocumento','Correo','FechaSepDefinitiva', r=>!/DISPON|BLOQ/i.test(String(r.Estado||'')));
+  const iVen=idx(D.ventas||[],'NroDocumentoTitular',null,'FechaVenta');
+  const tiene=(m,r)=>{ const f=String(r.FechaRegistro||'').slice(0,10); const d=String(r.NroDocumento||'').trim(), c=String(r.CorreoElectronico||'').trim().toLowerCase();
+    const a=d&&m.get('d:'+d), b=c&&m.get('m:'+c); return !!((a&&a>=f)||(b&&b>=f)); };
+  // leads del período de este proyecto
+  const leads=(D.prospectos||[]).filter(r=>pOk(r) && enRango(r.FechaRegistro));
+  const subCampo=_metaSubCampo(leads[0]||(D.prospectos||[])[0]||{});
+  const camps=p.campanas||[];
+  const porNom=new Map(camps.map(c=>[nrm(c.nombre), c]));
+  const grupos=new Map();
+  leads.forEach(r=>{
+    const uc=String(r.utm_campaign||'').trim();
+    let k=null;
+    if(!_metaUtmVacio(uc)) k=nrm(uc);
+    else if(String(r.ComoSeEntero||'').trim().toUpperCase()==='META ADS') k='__sin';
+    if(!k) return;
+    if(!grupos.has(k)) grupos.set(k,{k, nombre:k==='__sin'?null:uc, rs:[]});
+    grupos.get(k).rs.push(r);
+  });
+  // campañas con gasto aunque no tengan leads en el CRM
+  camps.forEach(c=>{ const k=nrm(c.nombre); if(!grupos.has(k)) grupos.set(k,{k, nombre:c.nombre, rs:[]}); });
+  const flags=rs=>{ let vi=0,se=0,ve=0; rs.forEach(r=>{ if(tiene(iVis,r)) vi++; if(tiene(iSep,r)) se++; if(tiene(iVen,r)) ve++; }); return {vi,se,ve}; };
+  const filas=[...grupos.values()].map(g=>{
+    const c=g.k==='__sin'?null:porNom.get(g.k)||null;
+    const x=Object.assign(_flGesCalc(g.rs), flags(g.rs), {k:g.k, nombre:g.nombre, rs:g.rs, meta:c, gasto:c?c.gasto:0, metaN:c?c.resultados:null, cpl:c?c.cpl:null, estado:c?c.estado:null});
+    // sub-filas por conjunto (utm_medium); si coincide con un conjunto de Meta, con su gasto y CPL
+    const ts=new Map(); g.rs.forEach(r=>{ const t=_metaSubVal(r); const kk=_metaUtmVacio(t)?'(sin '+subCampo+')':t; if(!ts.has(kk)) ts.set(kk,[]); ts.get(kk).push(r); });
+    const adsC=(p.conjuntos||[]).filter(a=>nrm(a.campana)===g.k);
+    adsC.forEach(a=>{ if(![...ts.keys()].some(t=>nrm(t)===nrm(a.nombre))) ts.set(a.nombre, []); });
+    x.terms=[...ts.entries()].map(([t,rs])=>{ const a=adsC.find(z=>nrm(z.nombre)===nrm(t));
+      return Object.assign(_flGesCalc(rs), flags(rs), {t, rs, ad:a||null, gasto:a?a.gasto:0, metaN:a?a.resultados:null, cpl:a?a.cpl:null, estado:a?a.estado:null}); })
+      .sort((a,b)=>b.gasto-a.gasto||b.n-a.n);
+    return x;
+  }).filter(x=>x.n||x.gasto).sort((a,b)=>(a.k==='__sin')-(b.k==='__sin') || b.gasto-a.gasto || b.n-a.n);
+  const T={n:leads.filter(r=>filas.some(x=>x.rs.includes(r))).length};
+  const gastoT=camps.reduce((a,c)=>a+(c.gasto||0),0);
+  const conCamp=filas.filter(x=>x.meta);
+  const leadsCamp=conCamp.reduce((a,x)=>a+x.n,0), visCamp=conCamp.reduce((a,x)=>a+x.vi,0);
+  const sepT=filas.reduce((a,x)=>a+x.se,0), visT=filas.reduce((a,x)=>a+x.vi,0), venT=filas.reduce((a,x)=>a+x.ve,0);
+  const sin=filas.find(x=>x.k==='__sin');
+  const atrib=T.n?(T.n-(sin?sin.n:0))/T.n:0;
+  const cplP=p.cpl||null, cpvP=visCamp?gastoT/visCamp:null;
+  const usd=v=>v==null||!isFinite(v)?'—':'US$ '+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const usd0=v=>v==null||!isFinite(v)?'—':'US$ '+Number(v).toLocaleString('en-US',{maximumFractionDigits:0});
+  const pctTxt=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  const veredicto=x=>{
+    if(x.n<5) return {t:'Poca muestra', c:'base'};
+    const cpv=x.vi&&x.gasto?x.gasto/x.vi:null;
+    if(cpv && cpvP && x.vi>=2 && cpv<=cpvP*0.7) return {t:'Escalar', c:'ok'};
+    if(x.act>=5 && x.ven/x.act>=0.6) return {t:'Desatendido', c:'bad'};
+    if(x.noResp/x.n>=0.4) return {t:'Lead frío', c:'warn'};
+    if(x.motTot>=5 && x.dup/x.motTot>=0.5) return {t:'Mucho duplicado', c:'warn'};
+    if(x.cpl && cplP && x.cpl>cplP*1.5) return {t:'CPL alto', c:'warn'};
+    if(x.gasto && !x.vi && x.n>=10) return {t:'Sin visitas', c:'warn'};
+    return {t:'En maduración', c:''};
+  };
+  _metaCruPop={};
+  const celdas=(x, esSub)=>{
+    const seg=(v,t,col)=>v?`<i style="flex:${v} 1 0;background:${col}" title="${t}: ${fN(v)}"></i>`:'';
+    const nivSin=x.act-x.inter-x.frio;
+    const mot=x.motTop?`${_flEsc(x.motTop[0].replace(/^Cerrado por /,'').replace(/^./,c=>c.toUpperCase()))} <span class="mk-pp">${pctTxt(x.motTop[1],x.motTot)}</span>`:'<span class="mk-pp">—</span>';
+    const cpv=x.vi&&x.gasto?x.gasto/x.vi:null;
+    return `<td>${x.gasto?`<b>${usd(x.gasto)}</b>`:'<span class="mk-pp">—</span>'}</td>
+      <td><b>${fN(x.n)}</b>${x.metaN!=null?`<small>Meta: ${fN(x.metaN)}</small>`:''}</td>
+      <td>${x.cpl!=null?usd(x.cpl):'<span class="mk-pp">—</span>'}</td>
+      <td><span class="ges-bar">${seg(x.vig,'Vigente','var(--mk-ok)')}${seg(x.ven,'Vencido','var(--mk-bad)')}${seg(x.cer,'Cerrado','#b6b0a8')}</span><small>${fN(x.vig)} · ${fN(x.ven)} · ${fN(x.cer)}</small></td>
+      <td><span class="ges-bar">${seg(x.inter,'Interesados','#5b8def')}${seg(x.frio,'Bajo / nulo','#b6b0a8')}${seg(nivSin,'Sin nivel','var(--mk-track)')}</span><small>${fN(x.inter)} de ${fN(x.act)} int.</small></td>
+      <td>${x.sentEv?`<b>${pctTxt(x.sentOk,x.sentEv)}</b><small>${fN(x.sentOk)} de ${fN(x.sentEv)}</small>`:'<span class="mk-pp">—</span>'}</td>
+      <td${x.n>=5&&x.noResp/x.n>=0.4?' class="ges-mal"':''}><b>${pctTxt(x.noResp,x.n)}</b></td>
+      <td class="ges-mot">${mot}</td>
+      <td>${x.vi?`<b>${fN(x.vi)}</b><small>${pctTxt(x.vi,x.n)}</small>`:'<span class="mk-pp">—</span>'}</td>
+      <td>${x.se?`<b>${fN(x.se)}</b>`:'<span class="mk-pp">—</span>'}${x.ve?`<small>${fN(x.ve)} venta${x.ve>1?'s':''}</small>`:''}</td>
+      <td>${cpv?`<b>${usd0(cpv)}</b>`:'<span class="mk-pp">—</span>'}</td>`;
+  };
+  const filaHtml=x=>{
+    const pk='c'+Object.keys(_metaCruPop).length;
+    const nom=x.k==='__sin'?'Directo / sin UTM':x.nombre;
+    _metaCruPop[pk]={titulo:`${nom} · leads del período`, filas:x.rs};
+    const v=veredicto(x), abierto=_metaExp.has(x.k), puedeAbrir=x.terms.length>1||(x.terms[0]&&!x.terms[0].t.startsWith('(sin '));
+    const nConj=x.terms.filter(t=>!t.t.startsWith('(sin ')).length;
+    const sub=x.k==='__sin'?'leads de Meta sin campaña en el UTM':`${x.estado||'Sin gasto en el período'}${nConj?' · '+nConj+(subCampo==='utm_medium'?' conjunto'+(nConj>1?'s':''):' utm_term'):''}`;
+    let h=`<tr class="${x.k==='__sin'?'ges-otros':''}">
+      <td><div style="display:flex;gap:6px;align-items:flex-start">${puedeAbrir?`<button type="button" class="meta-exp" onclick='_metaToggle(${JSON.stringify(x.k)})' title="${abierto?'Ocultar':'Ver'} detalle por utm_term">${abierto?'▾':'▸'}</button>`:'<span style="width:16px;flex:none"></span>'}
+        <span style="min-width:0"><button type="button" class="ges-nom" onclick="_metaCruAbrir('${pk}')" title="${_flEsc(nom)} · ver los ${fN(x.n)} leads">${_flEsc(nom)}</button><small class="meta-sub">${_flEsc(sub)}</small></span></div></td>
+      ${celdas(x,false)}<td><span class="mk-pill ges-${v.c||'mid'}">${v.t}</span></td></tr>`;
+    if(abierto) x.terms.forEach(t=>{ const tk='c'+Object.keys(_metaCruPop).length; _metaCruPop[tk]={titulo:`${nom} › ${t.t}`, filas:t.rs}; const tv=veredicto(t);
+      h+=`<tr class="meta-subrow"><td><span style="padding-left:22px;display:block;min-width:0"><button type="button" class="ges-nom" style="font-weight:600" onclick="_metaCruAbrir('${tk}')" title="${_flEsc(t.t)}">↳ ${_flEsc(t.t)}</button>${t.ad?`<small class="meta-sub">${_flEsc(t.estado||'')} · conjunto de Meta</small>`:(subCampo==='utm_medium'&&!t.t.startsWith('(sin ')?'<small class="meta-sub">sin gasto en el período</small>':'')}</span></td>${celdas(t,true)}<td><span class="mk-pill ges-${tv.c||'mid'}">${tv.t}</span></td></tr>`; });
+    return h;
+  };
+  return `
+  <div class="mk-kpis meta-kpis">
+    <div class="mk-kpi hero"><div class="k-l">Costo por visita</div><div class="k-v">${usd0(cpvP)}</div><div class="k-s">${usd0(gastoT)} invertidos · ${fN(visCamp)} visitas de leads de campañas</div></div>
+    <div class="mk-kpi"><div class="k-l">Leads en el CRM</div><div class="k-v">${fN(T.n)}</div><div class="k-s">${pctTxt(T.n-(sin?sin.n:0),T.n)} con campaña identificada (UTM)</div></div>
+    <div class="mk-kpi"><div class="k-l">Visitas</div><div class="k-v">${fN(visT)}</div><div class="k-s">${pctTxt(visT,T.n)} de los leads visitó</div></div>
+    <div class="mk-kpi"><div class="k-l">Separaciones</div><div class="k-v">${fN(sepT)}</div><div class="k-s">${fN(venT)} con venta</div></div>
+    <div class="mk-kpi"><div class="k-l">CPL Meta</div><div class="k-v">${usd(cplP)}</div><div class="k-s">${fN(p.total_resultados||0)} leads según Meta</div></div>
+  </div>
+  <section class="mk-card" style="margin-bottom:16px">
+    <div class="mk-card-hd"><div><h3>Campañas y calidad de leads</h3><p>Gasto y CPL de Meta + qué pasó con esos leads en el CRM (cruce por utm_campaign y, dentro, por ${subCampo==='utm_medium'?'conjunto (utm_medium)':'utm_term'}) · leads registrados entre ${_flEsc(dIni)} y ${_flEsc(dFin)} · ▸ abre el detalle por ${subCampo==='utm_medium'?'conjunto':'utm_term'} · clic en un nombre para ver los leads</p></div>
+      <button type="button" class="mk-btn" style="min-height:32px" onclick="_exportarTablaExcel('#meta-tbl-cruce','meta_campanas_crm','Meta Ads · campañas y calidad de leads','${_flEsc(lbl)} · ${_flEsc(dIni)} a ${_flEsc(dFin)}')">↓ Excel</button></div>
+    <div class="mk-tbl-wrap"><table class="mk-tbl lines mk-eq ges-tbl meta-tbl" id="meta-tbl-cruce">
+      <colgroup><col style="width:18%"><col style="width:8%"><col style="width:6%"><col style="width:6%"><col style="width:10%"><col style="width:8%"><col style="width:6%"><col style="width:5%"><col style="width:8%"><col style="width:5%"><col style="width:4%"><col style="width:6%"><col style="width:10%"></colgroup>
+      <thead><tr><th>Campaña</th><th>Gasto</th><th>Leads CRM</th><th>CPL</th><th>Vigente · vencido · cerrado</th><th>Nivel de los activos</th><th>Calif. Sentinel</th><th>No resp.</th><th>Motivo de cierre</th><th>Visitas</th><th>Sep.</th><th>US$ / visita</th><th>Veredicto</th></tr></thead>
+      <tbody>${filas.map(filaHtml).join('')||'<tr><td colspan="13" class="mk-empty">Sin campañas ni leads en el período</td></tr>'}</tbody>
+    </table></div>
+    <div class="mk-legend">
+      <span class="mk-lg"><i style="background:var(--mk-ok)"></i>Vigente</span><span class="mk-lg"><i style="background:var(--mk-bad)"></i>Vencido</span><span class="mk-lg"><i style="background:#b6b0a8"></i>Cerrado</span><span class="mk-lg"><i style="background:#5b8def"></i>Interesado</span>
+    </div>
+    <p class="pr-pie">Leads CRM = leads del proyecto registrados en el período con esa utm_campaign (debajo, los que cuenta Meta) · visitas, separaciones y ventas = de esos mismos leads (por DNI o correo, en fecha posterior al registro)${subCampo==='utm_medium'?' · cada conjunto lleva el gasto y CPL de Meta cuando su nombre coincide con utm_medium':' · el detalle por conjunto aparece cuando el ETL traiga utm_medium'} · Veredicto: Escalar (costo por visita 30% bajo el promedio), Desatendido (60%+ vencidos), Lead frío (40%+ no responde), Mucho duplicado, CPL alto (50% sobre el del proyecto), Sin visitas.</p>
+  </section>`;
+}
+function _metaToggle(k){ if(_metaExp.has(k)) _metaExp.delete(k); else _metaExp.add(k); if(window._metaAdsLastPayload) _renderMetaAdsTab(window._metaAdsLastPayload); }
+function _metaCruAbrir(k){
+  const q=_metaCruPop[k]; if(!q) return;
+  const cols=[...FL_LEAD_COLS,
+    {label:'Conjunto (UTM)', get:r=>{ const t=_metaSubVal(r); return t&&t!=='nan'?t:'—'; }},
+    {label:'Tarea', get:r=>String(r.Estado_Tarea||'').trim()||'—', align:'center'},
+    {label:'Toques', get:r=>String(Math.round(+r.Cant_Acciones||0)), align:'center', sortVal:r=>+r.Cant_Acciones||0, numeric:true},
+    {label:'Motivo de cierre', get:r=>{ const t=String(r.Motivo_Cerrado_Actual||'').trim(); return t&&t!=='nan'?t:'—'; }}];
+  _abrirModalFunnelEtapa(q.titulo, {label:'Leads', val:fN(q.filas.length), color:'#2563eb'},
+    {label:'Vencidos', val:fN(q.filas.filter(r=>String(r.Estado_Tarea||'').trim()==='Vencido').length), color:'#dc2626'}, q.filas, cols);
+}
+
 function _renderMetaAdsTab(j){
   const wrap = document.getElementById('fl-content');
   if(!wrap) return;
@@ -7309,6 +7468,7 @@ function _renderMetaAdsTab(j){
 
   const subtabBar = `
     <div class="tab-bar" id="meta-subtab-bar" style="margin:2px 0 16px">
+      <button class="tab-btn ${_metaSubTab==='crm'?'active':''}" onclick="_setMetaSubTab('crm',this)">Campañas y calidad de leads</button>
       <button class="tab-btn ${_metaSubTab==='detalle'?'active':''}" onclick="_setMetaSubTab('detalle',this)">Detalle</button>
       <button class="tab-btn ${_metaSubTab==='evolucion'?'active':''}" onclick="_setMetaSubTab('evolucion',this)">CAC y Evolución</button>
     </div>`;
@@ -7319,7 +7479,7 @@ function _renderMetaAdsTab(j){
       <div class="hint">${activas} campaña${activas!==1?'s':''} activa${activas!==1?'s':''} · META ADS · ${periodo}</div>
     </div>
     ${subtabBar}
-    ${_metaSubTab==='detalle' ? detalleHtml : evolucionHtml}`;
+    ${_metaSubTab==='crm' ? _metaCruceHtml(p, j) : _metaSubTab==='detalle' ? detalleHtml : evolucionHtml}`;
 
   if(_metaSubTab!=='evolucion'){ _destroyMetaEvoCharts(); return; }
 

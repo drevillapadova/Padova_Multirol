@@ -100,6 +100,18 @@ def _fetch_meta_account(account_id, since, until, token):
         "fields": "ad_id,ad_name,spend,actions",
         "time_range": time_range, "limit": 500, "access_token": token,
     })
+    # Conjuntos de anuncios: para cruzarlos con el CRM por utm_campaign / utm_term
+    adset_insights = _meta_paginate(base + "/insights", {
+        "level": "adset",
+        "fields": "adset_id,adset_name,campaign_name,spend,actions,impressions,clicks",
+        "time_range": time_range, "limit": 500, "access_token": token,
+    })
+    try:
+        adset_meta = {a["id"]: a for a in _meta_paginate(base + "/adsets", {
+            "fields": "id,effective_status,daily_budget", "limit": 500, "access_token": token,
+        })}
+    except Exception:
+        adset_meta = {}
 
     campaigns = []
     for row in camp_insights:
@@ -146,7 +158,20 @@ def _fetch_meta_account(account_id, since, until, token):
             "cpl": (spend / resultados) if resultados else None,
         })
 
-    return campaigns, ads, daily
+    adsets = []
+    for row in adset_insights:
+        spend, leads, whats = _meta_row_metrics(row)
+        resultados = leads + whats
+        meta = adset_meta.get(row.get("adset_id"), {})
+        adsets.append({
+            "nombre": row.get("adset_name", ""),
+            "campana": row.get("campaign_name", ""),
+            "estado": meta.get("effective_status", ""),
+            "gasto": spend, "resultados": resultados,
+            "cpl": (spend / resultados) if resultados else None,
+        })
+
+    return campaigns, ads, daily, adsets
 
 # ─── SHEET CONFIG ────────────────────────────────────────────
 SHEET_ID = "1JIEEGPxJvCHvmGvVE6Zp9wBPUVXEF-iXy8FNaWr1PPI"
@@ -1115,7 +1140,7 @@ def api_meta_ads():
         try:
             if not proj["token"]:
                 raise Exception("Token no configurado para esta cuenta")
-            campaigns, ads, daily = _fetch_meta_account(proj["id"], desde, hasta, proj["token"])
+            campaigns, ads, daily, adsets = _fetch_meta_account(proj["id"], desde, hasta, proj["token"])
             gasto       = sum(c["gasto"] for c in campaigns)
             leads       = sum(c["leads"] for c in campaigns)
             whatsapp    = sum(c["whatsapp"] for c in campaigns)
@@ -1174,6 +1199,12 @@ def api_meta_ads():
                     "cpl": round(a["cpl"], 2) if a["cpl"] is not None else None,
                     "resultados": int(a["resultados"]), "gasto": round(a["gasto"], 2),
                 } for a in ads_revisar],
+                "conjuntos": sorted([{
+                    "nombre": a["nombre"], "campana": a["campana"],
+                    "estado": META_ESTADO_ES.get(a["estado"], a["estado"] or "—"),
+                    "gasto": round(a["gasto"], 2), "resultados": int(a["resultados"]),
+                    "cpl": round(a["cpl"], 2) if a["cpl"] is not None else None,
+                } for a in adsets if a["gasto"] > 0 or a["resultados"] > 0], key=lambda x: x["gasto"], reverse=True),
                 "evolucion_diaria": [{
                     "fecha": d["fecha"], "gasto": round(d["gasto"], 2),
                     "resultados": int(d["resultados"]),
