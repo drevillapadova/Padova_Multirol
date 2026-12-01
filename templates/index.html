@@ -6052,6 +6052,10 @@ function renderAdmVentas(){
     <div id="adm-fc-tabla-wrap" style="overflow:auto;max-height:520px;padding:0 10px 14px"></div>
   </section>
   <section class="mk-card" style="margin-bottom:16px">
+    <div class="mk-card-hd"><div><h3>Acumulado por mes</h3><p>Lo que no se cobra en un mes pasa al mes siguiente · Total a cobrar = arrastre + programado del mes · USD a S/ referencial ×${FX_FC}</p></div></div>
+    <div id="adm-acum-wrap" style="overflow:auto;max-height:520px;padding:0 10px 14px"></div>
+  </section>
+  <section class="mk-card" style="margin-bottom:16px">
     <div class="mk-card-hd"><div><h3>Cartera por tipo de financiamiento</h3><p>Cobrado = pagos reales del período · Pendiente = saldo por cobrar · ${(_admDesdeTop||_admHastaTop)?'período filtrado':'todo el histórico'} · clic en los clientes para ver el detalle</p></div>
       <div class="adm-leg"><span><i style="background:var(--brand)"></i>Cobrado</span><span><i style="background:#93c5fd"></i>Pendiente</span></div></div>
     <div class="adm-fin">${finTotalCard}${finCards||'<div class="mk-empty">Sin datos de financiamiento</div>'}</div>
@@ -6063,6 +6067,7 @@ function renderAdmVentas(){
   `;
   renderFlujoCajaCharts(fc, FX_FC, ingDep);
   renderProyeccionTabla(fc, ingDep, FX_FC);
+  renderAdmAcumulado(fc, ingDep, FX_FC);
   _renderAdmCanalCobranza(fc, ingDep, FX_FC);
 }
 
@@ -7046,6 +7051,93 @@ function renderFlujoCajaCharts(fc, FX, ingDep){
     if(cumplimMes) cumplimMes.innerHTML = _admCumplimientoRow(mesLabels, dataCobrado.map(v=>v||0), dataMeta.map(v=>v||0))
       || '<div style="text-align:center;color:var(--ink-4);font-size:12px;padding:4px 0">Sin meses con meta cargada</div>';
   }
+}
+
+// "Acumulado por mes": lo que no se cobra en un mes se arrastra al siguiente.
+// Programado del mes = monto original de las cuotas del mes (Por Pagar de Flujo
+// de Caja + lo ya pagado de esas cuotas según el cronograma, ver _cuotaHibrida).
+// Cobrado = pagos reales del mes (Ingreso x Depósito por Fecha_Pago), igual que
+// el gráfico. Saldo = arrastre + programado - cobrado, y ese saldo es el
+// arrastre del mes siguiente. El arrastre inicial es lo vencido de meses
+// anteriores al período que sigue pendiente en Flujo de Caja.
+function renderAdmAcumulado(fc, ingDep, FX){
+  const wrap = document.getElementById('adm-acum-wrap'); if(!wrap) return;
+  const meses = _mesesFlujoCaja();
+  if(!meses.length){ wrap.innerHTML='<div class="mk-empty">Sin meses en el período</div>'; return; }
+  const hoyYM = new Date().toISOString().slice(0,7);
+  const cronograma = _cronogramaCuotas(ingDep);
+  const conv = (r,n) => _detEsUSD(r) ? n*FX : n;
+
+  // Arrastre inicial: pendiente de meses anteriores al período (y ya pasados).
+  const primerYM = meses[0].ym;
+  let arrastre = 0;
+  ['2025','2026','2027'].forEach(y=>_FC_MESES_TXT.forEach((m,i)=>{
+    const ym = y+'-'+String(i+1).padStart(2,'0');
+    if(ym>=primerYM || ym>=hoyYM) return;
+    const col = m+'_'+y;
+    fc.forEach(r=>{ const v=_detNum(r[col]); if(v>1) arrastre += conv(r,v); });
+  }));
+
+  const monedaByUnidad = {};
+  fc.forEach(r=>{ const k=_admKeyUnidad(r); if(k!=='||' && !(k in monedaByUnidad)) monedaByUnidad[k]=String(r.Tipo_Moneda||'').toUpperCase(); });
+  const cobradoMes = {};
+  (ingDep||[]).forEach(dep=>{
+    const ym = String(dep.Fecha_Pago||dep.Fecha_Programada||'').trim().slice(0,7);
+    if(!/^\d{4}-\d{2}$/.test(ym)) return;
+    const monto = parseFloat(dep.Monto_Cuota_Pagado)||0;
+    const esUSD = (monedaByUnidad[_admKeyUnidad(dep)]||'').includes('DOLAR');
+    cobradoMes[ym] = (cobradoMes[ym]||0) + (esUSD?monto*FX:monto);
+  });
+
+  const filas = meses.map(m=>{
+    const programado = fc.reduce((s,r)=>{
+      const {montoCuota} = _cuotaHibrida(r, m.col, m.ym, cronograma);
+      return montoCuota>1 ? s+conv(r,montoCuota) : s;
+    },0);
+    const cobrado = m.ym<=hoyYM ? (cobradoMes[m.ym]||0) : 0;
+    const desde = arrastre, total = desde+programado;
+    const saldo = Math.max(total-cobrado, 0);
+    arrastre = saldo;
+    return {...m, desde, programado, total, cobrado, saldo, pct: total ? Math.round(cobrado/total*100) : 0};
+  });
+
+  const fM = n => n>0.01 ? 'S/ '+Math.round(n).toLocaleString('en-US') : '—';
+  const R = 'text-align:right;white-space:nowrap';
+  const rows = filas.map(f=>{
+    const esActual = f.ym===hoyYM, esFuturo = f.ym>hoyYM;
+    const cls = f.pct>=90?'g':f.pct>=60?'w':'b';
+    return `<tr style="${esActual?'font-weight:600':''}">
+      <td style="text-align:left;white-space:nowrap">${f.labelLargo}${esActual?' <span style="font-size:10px;color:var(--brand)">· mes actual</span>':''}</td>
+      <td style="${R};color:${f.desde>0.01?'#b42318':'inherit'}">${fM(f.desde)}</td>
+      <td style="${R}">${fM(f.programado)}</td>
+      <td style="${R};font-weight:600">${fM(f.total)}</td>
+      <td style="${R};color:#1d4ed8">${esFuturo?'<span style="color:var(--ink-4)">por venir</span>':fM(f.cobrado)}</td>
+      <td style="text-align:center">${esFuturo||!f.total?'—':`<span class="pill ${cls}">${f.pct}%</span>`}</td>
+      <td style="${R};font-weight:700;color:${f.saldo>0.01?'#b42318':'#0b7a55'}">${f.saldo>0.01?fM(f.saldo):'Al día'}</td>
+    </tr>`;
+  }).join('');
+  const totProg = filas.reduce((a,f)=>a+f.programado,0), totCob = filas.reduce((a,f)=>a+f.cobrado,0);
+  wrap.innerHTML = `<table class="tbl mk-mes" style="width:100%;min-width:820px">
+    <thead style="position:sticky;top:0;z-index:2;background:var(--panel)"><tr>
+      <th style="text-align:left">Mes</th>
+      <th style="${R}">Arrastre del mes anterior</th>
+      <th style="${R}">Programado del mes</th>
+      <th style="${R}">Total a cobrar</th>
+      <th style="${R}">Cobrado</th>
+      <th style="text-align:center">% cobrado</th>
+      <th style="${R}">Pasa al mes siguiente</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr style="font-weight:800">
+      <td style="text-align:left">TOTAL</td>
+      <td style="${R}">${fM(filas[0].desde)}</td>
+      <td style="${R}">${fM(totProg)}</td>
+      <td style="${R}">${fM(filas[0].desde+totProg)}</td>
+      <td style="${R}">${fM(totCob)}</td>
+      <td></td>
+      <td style="${R};color:#b42318">${fM(filas[filas.length-1].saldo)}</td>
+    </tr></tfoot>
+  </table>`;
 }
 
 // Panel "Este mes" (al lado del gráfico de proyección): cobrado vs meta del mes en curso,
