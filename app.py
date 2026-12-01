@@ -219,21 +219,27 @@ def csv_url(gid):
             f"/export?format=csv&gid={gid}&ts={int(time())}")
 
 
-def leer_tab(tab_key):
-    """Lee una pestaña del Sheet como lista de dicts."""
-    try:
-        url  = csv_url(TABS[tab_key])
-        resp = requests.get(url, timeout=30)
-        resp.raise_for_status()
-        resp.encoding = 'utf-8'
-        df   = pd.read_csv(io.StringIO(resp.text), low_memory=False)
-        df   = df.fillna("").astype(str)
-        records = df.to_dict(orient="records")
-        print(f"   -> {tab_key}: {len(records):,} registros")
-        return records
-    except Exception as e:
-        print(f"   !! Error leyendo {tab_key}: {e}")
-        return []
+def leer_tab(tab_key, intentos=3):
+    """Lee una pestaña del Sheet como lista de dicts. Devuelve None si no se
+    pudo leer (tras reintentar), para que el cache conserve lo anterior en vez
+    de quedar vacío (ej. Ingreso x Depósito vacío = "Cobrado" en 0)."""
+    from time import sleep
+    for intento in range(1, intentos + 1):
+        try:
+            url  = csv_url(TABS[tab_key])
+            resp = requests.get(url, timeout=60)
+            resp.raise_for_status()
+            resp.encoding = 'utf-8'
+            df   = pd.read_csv(io.StringIO(resp.text), low_memory=False)
+            df   = df.fillna("").astype(str)
+            records = df.to_dict(orient="records")
+            print(f"   -> {tab_key}: {len(records):,} registros")
+            return records
+        except Exception as e:
+            print(f"   !! Error leyendo {tab_key} (intento {intento}/{intentos}): {e}")
+            if intento < intentos:
+                sleep(2 * intento)
+    return None
 
 
 # ══════════════════════════════════════════════════════════════
@@ -900,12 +906,18 @@ def actualizar_cache():
     global _cache
     ts = datetime.now(LIMA).strftime("%H:%M:%S")
     print(f"\n[{ts}] Actualizando cache desde Google Sheets...")
+    no_leidas = set()
     for key in TABS:
         if key == "presupuesto":
             # Encabezados en fila 5 (0-indexed = 4), datos desde fila 6
             raw = leer_tab_header(key, header_row=4)
         else:
             raw = leer_tab(key)
+            if raw is None:
+                # No se pudo leer: se mantiene lo que ya había en cache.
+                print(f"   !! {key}: se conserva el cache anterior ({len(_cache.get(key) or []):,} registros)")
+                no_leidas.add(key)
+                continue
         if key == "escritura_publica":
             raw = _etapa_lomas_escritura(raw, _cache.get("flujo_caja") or [])
         if key in TABS_CON_PROYECTO:
@@ -916,10 +928,11 @@ def actualizar_cache():
             _cache[key] = raw
     # Las ventas devueltas no entran a _cache["ventas"] (cobranza, funnel, etc.); se guardan aparte
     # solo para que Marketing pueda mostrarlas en Vendidos de la Tabla Cruce con su estado.
-    _cache["ventas_devueltas"] = [r for r in _cache["ventas"]
-                                  if str(r.get("EstadoOC", "")).strip() == "Devuelto"]
-    _cache["ventas"] = [r for r in _cache["ventas"]
-                        if str(r.get("EstadoOC", "")).strip() == "Activo"]
+    if "ventas" not in no_leidas:  # si no se leyó, ventas/devueltas ya vienen separadas del ciclo anterior
+        _cache["ventas_devueltas"] = [r for r in _cache["ventas"]
+                                      if str(r.get("EstadoOC", "")).strip() == "Devuelto"]
+        _cache["ventas"] = [r for r in _cache["ventas"]
+                            if str(r.get("EstadoOC", "")).strip() == "Activo"]
     _canal_ultimo_registro(_cache)
     _modelo_por_numero(_cache)
     # FechaVisita es el campo canónico confirmado en el Google Sheets de visitas

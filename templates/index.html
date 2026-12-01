@@ -7052,12 +7052,21 @@ function renderFlujoCajaCharts(fc, FX, ingDep){
 // lo que falta cobrar, lo vencido de los meses mostrados y lo que viene en los próximos 3 meses.
 function _admRenderMesPanel(o){
   const el=document.getElementById('adm-mes-panel'); if(!el) return;
-  const i=o.MESES_YM.indexOf(o.hoyYM);
+  // Mes a mostrar: el mes actual si está dentro del período; si no, el mes del
+  // período elegido (el último si todo el período ya pasó, el primero si es futuro).
+  let i=o.MESES_YM.indexOf(o.hoyYM);
+  const esActual = i>=0;
+  if(!esActual && o.MESES_YM.length){
+    i = o.MESES_YM[o.MESES_YM.length-1] < o.hoyYM ? o.MESES_YM.length-1 : 0;
+  }
   if(i<0){
-    el.innerHTML=`<div class="mk-card-hd"><div><div class="mk-lbl" style="color:var(--brand)">Este mes</div><h3 style="font-size:20px;margin-top:4px">Fuera del rango</h3></div></div><div class="mk-empty">El mes actual no está dentro del período elegido. Ajusta las fechas para verlo.</div>`;
+    el.innerHTML=`<div class="mk-card-hd"><div><div class="mk-lbl" style="color:var(--brand)">Mes seleccionado</div><h3 style="font-size:20px;margin-top:4px">Sin meses</h3></div></div><div class="mk-empty">No hay meses en el período elegido.</div>`;
     return;
   }
-  const cob=o.dataCobrado[i]||0, meta=o.dataMeta[i]||0, porC=o.dataPorCobrar[i]||0;
+  const esPasado = o.MESES_YM[i] < o.hoyYM;
+  const cob=o.dataCobrado[i]||0, meta=o.dataMeta[i]||0;
+  // En un mes que ya pasó lo que faltó cobrar está en "Vencido", no en "Por cobrar".
+  const porC = esPasado ? (o.dataVencido[i]||0) : (o.dataPorCobrar[i]||0);
   const venc=o.dataVencido.reduce((a,v)=>a+(v||0),0);
   const prox=o.dataPorCobrar.slice(i+1,i+4).reduce((a,v)=>a+(v||0),0);
   const proxLbl=o.mesLabels.slice(i+1,i+4).map(l=>l.split(' ')[0].slice(0,3)).join(' · ');
@@ -7068,7 +7077,7 @@ function _admRenderMesPanel(o){
   window._admMesAbrir=()=>_abrirModalCobradoPorCobrar(o.fc, o.MESES_FC[i], o.mesLabels[i], o.FX, o.ingDep, o.MESES_YM[i]);
   const M=n=>_admMonto('S/',n);
   el.innerHTML=`
-    <div class="mk-card-hd"><div><div class="mk-lbl" style="color:var(--brand)">Este mes</div><h3 style="font-size:20px;margin-top:4px">${o.mesLabels[i]}</h3></div><span class="adm-pct${cls}">${pct}%</span></div>
+    <div class="mk-card-hd"><div><div class="mk-lbl" style="color:var(--brand)">${esActual?'Este mes':'Mes seleccionado'}</div><h3 style="font-size:20px;margin-top:4px">${o.mesLabels[i]}</h3></div><span class="adm-pct${cls}">${pct}%</span></div>
     <div class="adm-mes">
       <div>
         <div class="m-big"><b title="S/ ${cob.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}">S/ ${Math.round(cob).toLocaleString('en-US')}</b><span>cobrado ${meta?'de la meta':'de lo programado'}</span></div>
@@ -7076,7 +7085,7 @@ function _admRenderMesPanel(o){
         <div class="adm-meter-lbl"><span>${ref>cob?`Faltan <b>${M(ref-cob)}</b>`:'<b>Meta cumplida</b>'}</span><span>${meta?'Meta':'Programado'} <b>${M(ref)}</b></span></div>
       </div>
       <div class="mk-tiles" style="padding:0;grid-template-columns:repeat(2,minmax(0,1fr))">
-        <div class="mk-tile"><div class="t-l">Falta cobrar este mes</div><div class="t-v" style="font-size:17px">${M(porC)}</div></div>
+        <div class="mk-tile"><div class="t-l">${esPasado?'Quedó pendiente (vencido)':'Falta cobrar este mes'}</div><div class="t-v" style="font-size:17px">${M(porC)}</div></div>
         <div class="mk-tile"><div class="t-l">Próximos 3 meses</div><div class="t-v" style="font-size:17px">${M(prox)}</div><div class="t-s">${proxLbl||'—'}</div></div>
         <div class="mk-tile" style="grid-column:1/-1"><div class="t-l">Vencido en los meses mostrados</div><div class="t-v" style="font-size:17px;color:${venc?'var(--mk-bad)':'var(--ink)'}">${M(venc)}</div><div class="t-s">Cuotas de meses pasados que siguen pendientes</div></div>
       </div>
