@@ -1557,6 +1557,86 @@ html.dark table.tbl tbody tr:hover td{background:#253347!important}
   .tab-bar .tab-btn{padding:8px 12px}
   .pr-rec-top{grid-template-columns:1fr 1fr}
 }
+/* ── Buyer Persona ── */
+#panel-buyerpersona .bp-nota{font-size:11.5px;color:var(--ink-4);margin-left:auto;white-space:nowrap}
+.bp-top{display:grid;grid-template-columns:minmax(0,2.5fr) repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:14px;margin-bottom:16px}
+.bp-hero{grid-row:span 2;background:linear-gradient(135deg,var(--mk-hero) 0%,color-mix(in srgb,var(--mk-hero) 78%,#0b1736) 100%);color:#fff;border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:16px;min-width:0;position:relative;overflow:hidden}
+.bp-hero::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:999px;background:rgba(255,255,255,.06);pointer-events:none}
+.bp-hero-hd{display:flex;gap:16px;align-items:center;position:relative;z-index:1}
+.bp-ava{flex:none;width:56px;height:56px;border-radius:999px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center}
+.bp-ava svg{width:28px;height:28px}
+.bp-hero .h-l{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#bfdbfe}
+.bp-hero .h-t{font-size:22px;line-height:28px;font-weight:600;margin-top:3px;letter-spacing:-.015em;color:#fff}
+.bp-hero .h-t b{font-weight:800;color:#fde68a}
+.bp-hero .h-s{font-size:12px;color:#bfdbfe;margin-top:3px}
+.bp-attrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1;position:relative;z-index:1}
+.bp-attr{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 12px;min-width:0}
+.bp-attr .a-ic{flex:none;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;color:#fff}
+.bp-attr .a-ic svg{width:16px;height:16px}
+.bp-attr .a-b{min-width:0;flex:1}
+.bp-attr .a-l{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#bfdbfe}
+.bp-attr .a-v{font-size:15px;font-weight:800;color:#fff;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-attr .a-bar{height:4px;border-radius:999px;background:rgba(255,255,255,.16);margin-top:7px;overflow:hidden}
+.bp-attr .a-bar i{display:block;height:100%;border-radius:999px;background:#fde68a}
+.bp-attr .a-s{font-size:11px;color:#bfdbfe;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-attr .a-s b{color:#fde68a;font-weight:800}
+@media (max-width:1500px){ .bp-attr .a-ic{display:none} .bp-attr{padding:10px 12px} }
+.bp-top .mk-kpi .k-v{font-size:28px;line-height:32px}
+.bp-personas{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:4px 20px 20px}
+.bp-per{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0;position:relative;overflow:hidden}
+.bp-per::before{content:'';position:absolute;left:0;top:0;right:0;height:4px;background:var(--bp-c)}
+.bp-per-hd{display:flex;gap:12px;align-items:center}
+.bp-per-av{flex:none;width:42px;height:42px;border-radius:999px;background:color-mix(in srgb,var(--bp-c) 16%,transparent);color:var(--bp-c);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+.bp-per-n{font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.25}
+.bp-per-s{font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.bp-per-sh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--ink)}
+.bp-per-sh .mk-trk{flex:1;height:6px}
+.bp-per dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;font-size:12.5px}
+.bp-per dt{color:var(--ink-4);font-weight:600}
+.bp-per dd{margin:0;color:var(--ink);font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bp-per dd small{color:var(--ink-4);font-weight:600}
+.bp-per .mk-link{align-self:flex-start;margin-top:auto}
+#panel-buyerpersona .mk-row2>.mk-card{flex:1 1 380px}
+#panel-buyerpersona .mk-bar{grid-template-columns:minmax(90px,170px) minmax(0,1fr) 92px}
+#panel-buyerpersona .mk-bar>span:last-child{white-space:nowrap}
+#panel-buyerpersona .mk-bar>span:last-child small{color:var(--ink-4);font-weight:600;margin-left:4px}
+.bp-clk{cursor:pointer;border-radius:8px;margin:-3px -6px;padding:3px 6px}
+.bp-clk:hover{background:var(--brand-soft)}
+.bp-sub{padding:2px 20px 0;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-4)}
+.bp-warn{margin:0 20px 14px;font-size:11.5px;color:var(--mk-gold-ink);background:var(--mk-gold-soft);border:1px solid var(--mk-gold-line);border-radius:10px;padding:7px 12px}
+.bp-2col{display:grid;grid-template-columns:1fr;gap:0}
+#panel-buyerpersona .mk-tbl td .bp-mini{display:block;height:4px;border-radius:999px;background:var(--mk-track);margin-top:4px;overflow:hidden}
+#panel-buyerpersona .mk-tbl td .bp-mini>b{display:block;height:100%;background:var(--brand);border-radius:999px}
+#panel-buyerpersona .mk-tbl td.bp-c{cursor:pointer}
+#panel-buyerpersona .mk-tbl td.bp-c:hover{background:var(--brand-soft)}
+#panel-buyerpersona .bp-tbl td,#panel-buyerpersona .bp-tbl th{text-align:center}
+#panel-buyerpersona .bp-tbl td:first-child,#panel-buyerpersona .bp-tbl th:first-child{text-align:left}
+#panel-buyerpersona .bp-tbl tbody tr:nth-child(odd) td{background:var(--mk-inset)}
+#panel-buyerpersona #bp-tbl-dist th,#panel-buyerpersona #bp-tbl-dist td{padding:8px 6px}
+#panel-buyerpersona .mk-row2{align-items:stretch}
+#panel-buyerpersona .mk-row2>.mk-card{display:flex;flex-direction:column}
+#panel-buyerpersona .mk-row2>.mk-card>.mk-bars,#panel-buyerpersona .mk-row2>.mk-card>.mk-ins{flex:1 1 auto;justify-content:space-around}
+#panel-buyerpersona .mk-row2>.mk-card>.bp-2col{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-around}
+#panel-buyerpersona .bp-geo{display:flex;flex-direction:column}
+#panel-buyerpersona .bp-geo-wrap{flex:1 1 0;min-height:300px;overflow-y:auto;margin-bottom:12px}
+#panel-buyerpersona #bp-tbl-dist thead th{position:sticky;top:0;z-index:1;background:var(--panel)}
+#panel-buyerpersona .bp-tiles4{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+@media (max-width:1100px){ .bp-top{grid-template-columns:repeat(2,minmax(0,1fr))} .bp-hero{grid-column:1/-1;grid-row:auto} }
+@media (max-width:640px){
+  .bp-hero{padding:16px;gap:12px}
+  .bp-hero .h-t{font-size:17px;line-height:23px}
+  .bp-ava{width:44px;height:44px}
+  .bp-ava svg{width:22px;height:22px}
+  .bp-attrs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .bp-attr{padding:9px 10px;gap:8px}
+  .bp-attr .a-ic{display:none}
+  .bp-top .mk-kpi .k-v{font-size:22px;line-height:26px}
+  .bp-personas{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 14px 16px;-webkit-overflow-scrolling:touch}
+  .bp-personas>.bp-per{flex:0 0 84%;scroll-snap-align:start}
+  .bp-2col{grid-template-columns:1fr}
+  #panel-buyerpersona .bp-nota{margin-left:0}
+  #panel-buyerpersona .mk-bar{grid-template-columns:minmax(80px,120px) minmax(0,1fr) 84px}
+}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
@@ -1604,6 +1684,7 @@ html.dark table.tbl tbody tr:hover td{background:#253347!important}
   <div class="nav-item" onclick="nav('funnelmkt',this)" title="Marketing"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span class="nav-lbl">Marketing</span></div>
   <div class="nav-item" onclick="nav('asesores',this)" title="Gestión de asesores"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="nav-lbl">Gestión de asesores</span></div>
   <div class="nav-item" onclick="nav('mercado',this)" title="Estudio de Mercado"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg><span class="nav-lbl">Estudio de Mercado</span></div>
+  <div class="nav-item" onclick="nav('buyerpersona',this)" title="Buyer Persona"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span class="nav-lbl">Buyer Persona</span></div>
   <div class="nav-item" onclick="nav('stockproy',this)" title="Stock Proyecto"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="nav-lbl">Stock Proyecto</span></div>
 </aside>
 
@@ -2002,6 +2083,49 @@ html.dark table.tbl tbody tr:hover td{background:#253347!important}
     </div>
   </div>
 </div>
+<!-- ═══════════ BUYER PERSONA ═══════════ -->
+<div class="panel mk-panel" id="panel-buyerpersona">
+  <div class="topbar">
+    <div>
+      <div class="crumbs">Dashboard <span>›</span><b>Buyer Persona</b></div>
+      <h1 class="page-title">Buyer Persona</h1>
+      <div class="page-sub" id="bp-sub">Cargando...</div>
+    </div>
+    <div class="toolbar" style="flex-wrap:wrap;row-gap:6px;overflow:visible">
+      <div style="position:relative">
+        <button type="button" class="chip-sel msel-btn" style="border:1px solid var(--line)" onclick="bpMsToggle()">
+          <span style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">≡</span>
+          <span id="bp-proj-label">Todos los proyectos</span> <span style="font-size:10px;color:var(--ink-4)">▾</span>
+        </button>
+        <div class="msel-panel" id="bp-proj-panel" style="display:none;min-width:260px">
+          <div class="msel-tools"><button type="button" onclick="bpMsTodos()">Todos</button><button type="button" onclick="bpMsLimpiar()">Limpiar</button></div>
+          <div id="bp-proj-list"></div>
+        </div>
+      </div>
+      <div class="chip refresh" onclick="loadAll(true)">↻ Actualizar</div>
+      <button class="dark-toggle-btn" onclick="toggleDark()" title="Modo oscuro" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink-3);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:auto;transition:all .2s">◑</button>
+    </div>
+  </div>
+  <div class="mk-filtros">
+    <span class="mk-lbl" title="Fecha de venta">Período</span>
+    <div class="mk-seg" id="bp-seg">
+      <button type="button" class="on" data-m="0" onclick="bpPeriodo(0)">Todo</button>
+      <button type="button" data-m="12" onclick="bpPeriodo(12)">Últ. 12 meses</button>
+      <button type="button" data-m="6" onclick="bpPeriodo(6)">Últ. 6 meses</button>
+      <button type="button" data-m="3" onclick="bpPeriodo(3)">Últ. 3 meses</button>
+    </div>
+    <div class="mk-dates">
+      <span>Desde</span><input type="date" id="bp-desde" onchange="bpFechaManual()">
+      <span>→</span>
+      <span>Hasta</span><input type="date" id="bp-hasta" onchange="bpFechaManual()">
+      <button type="button" class="mk-x" title="Limpiar fechas" onclick="bpPeriodo(0)">✕</button>
+    </div>
+    <span class="bp-nota" title="El perfil se arma con los datos del cliente registrados en la venta">Solo depas vendidos</span>
+    <button type="button" class="mk-btn pri" style="min-height:32px;white-space:nowrap" onclick="bpInformePDF()" title="Descarga un PDF con el perfil del comprador según el período y los proyectos elegidos">↓ Informe PDF</button>
+  </div>
+  <div id="bp-content"><div class="loading">Cargando...</div></div>
+</div>
+
 </main>
 </div>
 
@@ -2398,6 +2522,7 @@ function renderAll(){
   renderFunnelMkt();
   renderAsesores();
   renderStockProy();
+  try{ renderBuyerPersona(); }catch(e){ console.error(e); }
   document.querySelectorAll('.page-sub').forEach(el=>{
     if(!el.textContent.includes('Error')&&!el.textContent.includes('Cargando'))
       el.textContent+=' · Auto-actualiza cada hora';
@@ -10193,12 +10318,660 @@ function renderAsesores(){
   cont.innerHTML=kpis+body;
 }
 
+// ══════════════════════════════════════════════════════════════════════════
+// BUYER PERSONA — quién compra (departamentos vendidos)
+// Cruza cada venta con su unidad del stock (dormitorios y m²) y arma el perfil
+// del comprador: quiénes son, dónde viven, cómo pagan, qué compran y cómo llegan.
+// ══════════════════════════════════════════════════════════════════════════
+const _bpProjs = new Set();
+let _bpRows = [], _bpPop = {}, _bpPopN = 0;
+// Provincia de cada distrito de procedencia (para agrupar en "¿Dónde viven?").
+// Si un distrito no está en la lista, se usa su propio nombre.
+const BP_PROV_DE = {
+  'Lima':['ancon','ate','barranco','brena','carabayllo','cercado de lima','lima','chaclacayo','chorrillos','cieneguilla','comas','el agustino','independencia','jesus maria','la molina','la victoria','lince','los olivos','lurigancho','lurin','magdalena del mar','magdalena','miraflores','pachacamac','pucusana','pueblo libre','puente piedra','punta hermosa','punta negra','rimac','san bartolo','san borja','san isidro','san juan de lurigancho','san juan de miraflores','san luis','san martin de porres','san miguel','santa anita','santa maria del mar','santa maria','santa rosa','santiago de surco','surco','surquillo','villa el salvador','villa maria del triunfo','breña'],
+  'Callao':['callao','bellavista','carmen de la legua reynoso','carmen de la legua','la perla','la punta','ventanilla','mi peru'],
+  'Arequipa':['arequipa','alto selva alegre','cayma','cerro colorado','jose luis bustamante y rivero','mariano melgar','socabaya','paucarpata','yanahuara','sachaca','hunter','tiabaya'],
+  'Trujillo':['trujillo','florencia de mora','victor larco herrera','la esperanza','el porvenir','huanchaco','moche','laredo'],
+  'Cusco':['cusco','wanchaq','san sebastian','santiago','san jeronimo'],
+  'Huancayo':['huancayo','el tambo'],
+  'Huamanga':['ayacucho','carmen alto','andres avelino caceres dorrega','andres avelino caceres dorregaray','jesus nazareno','san juan bautista'],
+  'Santa (Chimbote)':['chimbote','nuevo chimbote','nepena','santa','coishco'],
+  'Chiclayo':['chiclayo','eten','monsefu','jose leonardo ortiz','pimentel'],
+  'Ica':['ica','parcona','la tinguina'],
+  'Chincha':['chincha alta','pueblo nuevo','sunampe','grocio prado'],
+  'Pisco':['pisco','san andres','paracas'],
+  'Nasca':['nasca','nazca','marcona'],
+  'Tacna':['tacna','alto laran','pocollay','ciudad nueva','gregorio albarracin lanchipa'],
+  'Ilo':['ilo','pacocha','el algarrobal'],
+  'Piura':['piura','castilla','veintiseis de octubre'],
+  'Puno':['puno'],
+  'Huancané':['huancane'],
+  'Huaraz':['huaraz'],
+  'Yungay':['mancos','yungay'],
+  'Pomabamba':['pomabamba'],
+  'Huaura':['huacho','vegueta','huaura','hualmay'],
+  'Huaral':['huaral','chancay','aucallama'],
+  'Barranca':['barranca','pativilca','paramonga','supe'],
+  'Cañete':['san vicente de canete','canete','mala','chilca','imperial','asia','cerro azul'],
+  'Canta':['canta','santa rosa de quives'],
+  'Huarochirí':['san antonio','ricardo palma','matucana','santa eulalia','huarochiri'],
+  'Abancay':['abancay'],
+  'Andahuaylas':['andahuaylas'],
+  'Cajamarca':['cajamarca','banos del inca'],
+  'Cutervo':['querocotillo','cutervo'],
+  'Coronel Portillo (Pucallpa)':['calleria','yarinacocha','manantay'],
+  'Chanchamayo':['chanchamayo','san ramon','la merced','perene'],
+  'Satipo':['satipo','pichanaqui','rio negro'],
+  'Jauja':['jauja','huamali'],
+  'Churcampa':['churcampa'],
+  'Huánuco':['huanuco','pillco marca','amarilis','churubamba'],
+  'Huamalíes':['jircan','llata'],
+  'Pachitea':['molino','panao'],
+  'La Convención':['huayopata','santa ana','quillabamba'],
+  'Paucartambo':['paucartambo'],
+  'Canchis':['sicuani'],
+  'Pasco':['san fco.de asis de yarusyacan','san francisco de asis de yarusyacan','yanacancha','chaupimarca'],
+  'Pacasmayo':['san pedro de lloc','pacasmayo'],
+  'Tambopata':['tambopata'],
+  'Tocache':['nuevo progreso','tocache'],
+};
+const _BP_PROV = (()=>{ const m={}; Object.entries(BP_PROV_DE).forEach(([p,ds])=>ds.forEach(d=>m[normStr(d)]=p)); return m; })();
+const _bpProv = d => d ? (_BP_PROV[normStr(d)] || d) : '';
+let _bpGeo = 'dist';
+function bpGeo(g){ _bpGeo=g; renderBuyerPersona(); }
+const BP_COLORS = ['#2563eb','#16a34a','#d97706','#9333ea','#db2777'];
+
+function bpMsToggle(){
+  const p=document.getElementById('bp-proj-panel'), ab=p.style.display==='block';
+  document.querySelectorAll('.msel-panel').forEach(x=>x.style.display='none');
+  if(!ab){ bpMsRender(); p.style.display='block'; }
+}
+function bpMsRender(){
+  const list=document.getElementById('bp-proj-list');
+  if(list) list.innerHTML=DIR_PROJS.map(v=>{
+    const esc=v.replace(/"/g,'&quot;');
+    return `<label class="msel-item" data-val="${esc}"><input type="checkbox" ${_bpProjs.has(v)?'checked':''} onchange="bpMsSet(this.closest('.msel-item').dataset.val,this.checked)"><span>${_flProjShort(v)}</span></label>`;
+  }).join('');
+  const n=_bpProjs.size, lbl=document.getElementById('bp-proj-label');
+  if(lbl) lbl.textContent=n?(n===1?_flProjShort([..._bpProjs][0]):n+' proyectos'):'Todos los proyectos';
+}
+function bpMsSet(v,on){ if(on)_bpProjs.add(v); else _bpProjs.delete(v); bpMsRender(); renderBuyerPersona(); }
+function bpMsTodos(){ DIR_PROJS.forEach(v=>_bpProjs.add(v)); bpMsRender(); renderBuyerPersona(); }
+function bpMsLimpiar(){ _bpProjs.clear(); bpMsRender(); renderBuyerPersona(); }
+
+function _bpSegOn(m){ document.querySelectorAll('#bp-seg button').forEach(b=>b.classList.toggle('on', b.dataset.m===String(m))); }
+function bpPeriodo(meses){
+  const d=document.getElementById('bp-desde'), h=document.getElementById('bp-hasta');
+  if(!meses){ d.value=''; h.value=''; }
+  else {
+    const hoy=new Date(), ini=new Date(hoy.getFullYear(), hoy.getMonth()-meses, hoy.getDate());
+    const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+    d.value=iso(ini); h.value=iso(hoy);
+  }
+  _bpSegOn(meses); renderBuyerPersona();
+}
+function bpFechaManual(){ _bpSegOn(-1); renderBuyerPersona(); }
+
+// ── normalizaciones ──
+function _bpTxt(s){
+  const t=String(s??'').trim();
+  if(!t || /^(nan|none|null|nat|-|—|sin dato)$/i.test(t)) return '';
+  return _flTitleCase(t.replace(/\s+/g,' ')).replace(/\s(De|Del|La|Las|Los|Y|E)(?=\s)/g, m=>m.toLowerCase()).replace(/\bBbva\b/g,'BBVA').replace(/\bBcp\b/g,'BCP');
+}
+function _bpFin(t){
+  const s=normStr(t||'');
+  if(!s) return '';
+  const bono=/mivivienda|bmv|bono|techo propio/.test(s);
+  if(/contado/.test(s)) return 'Contado';
+  if(/directo/.test(s)) return 'Crédito directo';
+  if(/hipotec/.test(s)) return bono?'Hipotecario + Bono':'Hipotecario';
+  if(/ahorro/.test(s))  return bono?'Ahorro + Bono':'Ahorro propio';
+  return _bpTxt(t);
+}
+function _bpDorm(n){
+  const v=Number(n);
+  if(!isFinite(v) || String(n??'').trim()==='') return '';
+  return v<=0?'Flat estudio':v===1?'1 dorm.':v===2?'2 dorm.':'3+ dorm.';
+}
+const BP_DORM_ORDEN=['Flat estudio','1 dorm.','2 dorm.','3+ dorm.'];
+const _bpGen=g=>{ const s=normStr(g||''); return s.startsWith('masc')?'Hombre':s.startsWith('fem')?'Mujer':''; };
+const _bpMon=n=>n==null||!isFinite(n)?'—':n>=1e6?'S/ '+(n/1e6).toFixed(2)+' M':'S/ '+Math.round(n/1000)+' mil';
+const _bpPct=(n,t)=>t?Math.round(n/t*100)+'%':'—';
+const _bpAvg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function _bpCnt(rows,f){
+  const m=new Map();
+  rows.forEach(r=>{ const k=f(r); if(!k) return; m.set(k,(m.get(k)||0)+1); });
+  return [...m].sort((a,b)=>b[1]-a[1]);
+}
+const _bpTop=(rows,f)=>{ const c=_bpCnt(rows,f), tot=c.reduce((a,x)=>a+x[1],0); return c.length?{k:c[0][0],n:c[0][1],tot,p:c[0][1]/tot}:null; };
+const _bpEnc=v=>encodeURIComponent(v).replace(/'/g,'%27');
+
+// Dimensiones (las usan las barras clicables y el popup de compradores)
+const BP_DIM = {
+  gen:  {lbl:'Género',          f:r=>r._gen},
+  edad: {lbl:'Edad',            f:r=>r._edad},
+  dist: {lbl:'Distrito',        f:r=>r._dist},
+  prov: {lbl:'Provincia',       f:r=>r._prov},
+  fin:  {lbl:'Financiamiento',  f:r=>r._fin},
+  ent:  {lbl:'Entidad',         f:r=>r._ent},
+  dorm: {lbl:'Tipología',       f:r=>r._dorm},
+  tk:   {lbl:'Ticket',          f:r=>r._tkR},
+  canal:{lbl:'Canal',           f:r=>r._canal},
+  dec:  {lbl:'Tiempo de decisión', f:r=>r._decR},
+  ar:   {lbl:'Área',            f:r=>r._arR},
+};
+const BP_TK_R=[[0,200e3,'Hasta S/ 200 mil'],[200e3,300e3,'S/ 200 – 300 mil'],[300e3,400e3,'S/ 300 – 400 mil'],[400e3,550e3,'S/ 400 – 550 mil'],[550e3,1e15,'Más de S/ 550 mil']];
+const BP_AREA_R=[[0,40,'Hasta 40 m²'],[40,55,'40 – 55 m²'],[55,70,'55 – 70 m²'],[70,90,'70 – 90 m²'],[90,1e9,'Más de 90 m²']];
+const BP_DEC_R=[[0,7,'1 semana o menos'],[8,30,'8 a 30 días'],[31,90,'1 a 3 meses'],[91,180,'3 a 6 meses'],[181,1e9,'Más de 6 meses']];
+
+function _bpBase(){
+  const st={};
+  (D.stock||[]).forEach(s=>{ st[normStr(s.Proyecto)+'|'+String(s.NroInmuebleActual??'').trim().replace(/\.0+$/,'')]=s; });
+  const dD=document.getElementById('bp-desde')?.value||'', dH=document.getElementById('bp-hasta')?.value||'';
+  return (D.ventas||[])
+    .filter(r=>normStr(r.TipoInmueble||'')==='departamento')
+    .filter(r=>!_bpProjs.size || _bpProjs.has(String(r.Proyecto||'').trim()))
+    .filter(r=>_matchDateRange(r.FechaVenta||r.FechaEntrega_Minuta||'', dD, dH))
+    .map(r=>{
+      const s=st[normStr(r.Proyecto)+'|'+String(r.NroInmueble??'').trim().replace(/\.0+$/,'')]||{};
+      const tk=Number(r.PrecioVentaSoles||r.PrecioVenta||0)||null;
+      const area=Number(s.AreaTechada||0)||null;
+      const fv=_aseFechaMs(r.FechaVenta), fp=_aseFechaMs(r.FechaProspecto);
+      const dias=(fv!=null&&fp!=null&&fv>=fp)?Math.round((fv-fp)/864e5):null;
+      const edad=String(r.RangoEdad||'').trim();
+      return Object.assign({}, r, {
+        _gen:_bpGen(r.Genero), _edad:edad?edad+' años':'',
+        _dist:_bpTxt(r.Distrito_Procedencia), _prov:_bpProv(_bpTxt(r.Distrito_Procedencia)), _fin:_bpFin(r.TipoFinanciamiento),
+        _ent:_bpTxt(r.EntidadFinanciamiento).replace(/ Perú$/,''), _dorm:_bpDorm(s.NroDormitorios),
+        _area:area, _tk:tk, _canal:_bpTxt(r.ComoSeEntero), _dias:dias,
+        _tkR: tk?(BP_TK_R.find(x=>tk>=x[0]&&tk<x[1])||[])[2]||'':'',
+        _arR: area?(BP_AREA_R.find(x=>area>=x[0]&&area<x[1])||[])[2]||'':'',
+        _decR: dias!=null?(BP_DEC_R.find(x=>dias>=x[0]&&dias<=x[1])||[])[2]||'':'',
+        _bono: /mivivienda|bmv|bono|techo propio/.test(normStr(r.TipoFinanciamiento||'')),
+      });
+    });
+}
+
+// Barras clicables: arr = [[valor, n]]
+function _bpBars(arr, tot, color, dim, max){
+  const top=arr.slice(0,max||8), mx=Math.max(1,...top.map(x=>x[1]));
+  if(!top.length) return '<div class="mk-bars"><div style="font-size:12px;color:var(--ink-4)">Sin datos</div></div>';
+  return '<div class="mk-bars">'+top.map(([k,n])=>
+    `<div class="mk-bar bp-clk" onclick="bpVer('${dim}','${_bpEnc(k)}')" title="${_flEsc(k)}: ${n} compradores · clic para ver"><span>${_flEsc(k)}</span><span class="mk-trk"><b style="width:${(n/mx*100).toFixed(1)}%;background:${color}"></b></span><span>${n}<small>${_bpPct(n,tot)}</small></span></div>`
+  ).join('')+'</div>';
+}
+
+function bpVer(dim, val, filasKey){
+  const v=decodeURIComponent(val);
+  let filas;
+  if(filasKey!=null) filas=_bpPop[filasKey]||[];
+  else filas=_bpRows.filter(r=>BP_DIM[dim].f(r)===v);
+  const titulo = filasKey!=null ? v : 'Compradores · '+BP_DIM[dim].lbl+': '+v;
+  _abrirModalFunnelEtapa(titulo,
+    {label:'Compradores', val:fN(filas.length), color:'#2563eb'},
+    {label:'Monto total', val:fFull(filas.reduce((a,r)=>a+(r._tk||0),0)), color:'#F4A228'},
+    filas, FL_COM_VENTA_COLS);
+}
+function bpVerDist(dist){
+  const v=decodeURIComponent(dist);
+  bpVer('dist', _bpEnc(v));
+}
+
+const BP_ICON_USER='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>';
+
+function _bpPersonaNombre(dorm){
+  return dorm==='Flat estudio'?'Primer depa / inversión':dorm==='1 dorm.'?'Independiente':dorm==='2 dorm.'?'Pareja joven':'Familia';
+}
+
+function renderBuyerPersona(){
+  const wrap=document.getElementById('bp-content');
+  if(!wrap) return;
+  bpMsRender();
+  if(!(D.ventas||[]).length){ wrap.innerHTML='<div class="loading">Cargando ventas...</div>'; return; }
+  const R=_bpRows=_bpBase(); _bpPop={}; _bpPopN=0; const _perPDF=[];
+  const N=R.length;
+  const sub=document.getElementById('bp-sub');
+  const dD=document.getElementById('bp-desde').value, dH=document.getElementById('bp-hasta').value;
+  const perTxt=(dD||dH)?((dD?_fmtFechaBP(dD):'inicio')+' → '+(dH?_fmtFechaBP(dH):'hoy')):'todo el histórico';
+  if(sub) sub.textContent=`${fN(N)} departamentos vendidos · ${_bpProjs.size?[..._bpProjs].map(_flProjShort).join(', '):'todos los proyectos'} · ${perTxt}`;
+  if(!N){ wrap.innerHTML='<div class="mk-card" style="padding:40px;text-align:center;color:var(--ink-3)">No hay ventas de departamentos con estos filtros.</div>'; return; }
+
+  // ── comprador típico ──
+  const tGen=_bpTop(R,r=>r._gen), tDist=_bpTop(R,r=>r._dist), tFin=_bpTop(R,r=>r._fin),
+        tDorm=_bpTop(R,r=>r._dorm), tCanal=_bpTop(R,r=>r._canal), tEdad=_bpTop(R,r=>r._edad);
+  const tks=R.map(r=>r._tk).filter(Boolean), tkMed=_aseMediana(tks);
+  const areas=R.map(r=>r._area).filter(Boolean), areaProm=_bpAvg(areas);
+  const areaDorm=tDorm?_bpAvg(R.filter(r=>r._dorm===tDorm.k).map(r=>r._area).filter(Boolean)):null;
+  const tkDorm=tDorm?_aseMediana(R.filter(r=>r._dorm===tDorm.k).map(r=>r._tk).filter(Boolean)):null;
+  const dias=R.map(r=>r._dias).filter(x=>x!=null), diasMed=_aseMediana(dias);
+  const nBono=R.filter(r=>r._bono).length;
+  // Tarjeta "comprador típico": titular corto + 6 rasgos (valor más frecuente y su peso)
+  const _ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const IC={
+    gen:_ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
+    dist:_ic('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
+    dorm:_ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'),
+    tk:_ic('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'),
+    fin:_ic('<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>'),
+    canal:_ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/>'),
+  };
+  const attr=(ic,l,v,t,sub)=>`<div class="bp-attr"><div class="a-ic">${ic}</div><div class="a-b">
+      <div class="a-l">${l}</div><div class="a-v" title="${_flEsc(String(v))}">${_flEsc(String(v))}</div>
+      ${t?`<div class="a-bar"><i style="width:${Math.round(t.p*100)}%"></i></div><div class="a-s"><b>${Math.round(t.p*100)}%</b> del total${sub?' · '+sub:''}</div>`:`<div class="a-s">${sub||''}</div>`}
+    </div></div>`;
+  const quien = tGen ? (tGen.k==='Hombre'?'Hombre':'Mujer') : 'Comprador';
+  const titular = `${quien}${tDist?' de <b>'+_flEsc(tDist.k)+'</b>':''}${tDorm?' que busca un <b>'+(tDorm.k==='Flat estudio'?'flat estudio':'depa de '+_flEsc(tDorm.k))+'</b>':''}`;
+  const edadTxt = tEdad&&tEdad.tot>=Math.max(10,N*.4) ? ' · '+_flEsc(tEdad.k) : '';
+  const hero=`<div class="bp-hero">
+      <div class="bp-hero-hd"><div class="bp-ava">${BP_ICON_USER}</div><div style="min-width:0">
+        <div class="h-l">El comprador típico${edadTxt}</div>
+        <div class="h-t">${titular}</div>
+        <div class="h-s">Rasgo más frecuente en cada dato · ${fN(N)} compradores</div>
+      </div></div>
+      <div class="bp-attrs">
+        ${attr(IC.gen,'Género', tGen?tGen.k:'—', tGen)}
+        ${attr(IC.dist,'Vive en', tDist?tDist.k:'—', tDist)}
+        ${attr(IC.dorm,'Compra', tDorm?(tDorm.k==='Flat estudio'?'Flat estudio':'Depa '+tDorm.k):'—', tDorm, areaDorm?'~'+Math.round(areaDorm)+' m²':'')}
+        ${attr(IC.tk,'Paga', tkDorm?_bpMon(tkDorm):'—', null, tDorm?'mediana '+(tDorm.k==='Flat estudio'?'flat':tDorm.k):'')}
+        ${attr(IC.fin,'Financia con', tFin?tFin.k:'—', tFin)}
+        ${attr(IC.canal,'Canal', tCanal?tCanal.k:'—', tCanal)}
+      </div>
+    </div>`;
+  const kpi=(l,v,s)=>`<div class="mk-kpi"><div class="k-l">${l}</div><div class="k-v">${v}</div><div class="k-s">${s}</div></div>`;
+  const top=`<div class="bp-top">${hero}
+    ${kpi('Compradores', fN(N), 'departamentos vendidos')}
+    ${kpi('Ticket mediano', _bpMon(tkMed), 'promedio '+_bpMon(_bpAvg(tks)))}
+    ${kpi('Área promedio', areaProm?Math.round(areaProm)+' m²':'—', 'área techada de la unidad')}
+    ${kpi('Usa bono del Estado', _bpPct(nBono,N), fN(nBono)+' compradores con MiVivienda / Techo Propio')}
+  </div>`;
+
+  // ── personas (segmentos tipología × financiamiento) ──
+  const segM=new Map();
+  R.forEach(r=>{ if(!r._dorm||!r._fin) return; const k=r._dorm+'||'+r._fin; if(!segM.has(k)) segM.set(k,[]); segM.get(k).push(r); });
+  const minN=Math.max(5, Math.round(N*.03));
+  const segs=[...segM].filter(([,a])=>a.length>=minN).sort((a,b)=>b[1].length-a[1].length).slice(0,4);
+  const personas=segs.map(([k,a],i)=>{
+    const [dorm,fin]=k.split('||'), c=BP_COLORS[i%BP_COLORS.length];
+    const g=_bpTop(a,r=>r._gen), ds=_bpCnt(a,r=>r._dist).slice(0,2).map(x=>x[0]), cn=_bpTop(a,r=>r._canal),
+          pj=_bpTop(a,r=>_flProjShort(r.Proyecto)), ed=_bpTop(a,r=>r._edad);
+    const tk=_aseMediana(a.map(r=>r._tk).filter(Boolean)), ar=_bpAvg(a.map(r=>r._area).filter(Boolean)),
+          dm=_aseMediana(a.map(r=>r._dias).filter(x=>x!=null));
+    const key='p'+(_bpPopN++); _bpPop[key]=a;
+    const nombre=_bpPersonaNombre(dorm)+' · '+fin;
+    _perPDF.push({letra:String.fromCharCode(65+i), titulo:_bpPersonaNombre(dorm), grupo:dorm+' · '+fin, n:a.length, p:a.length/N, gen:g, dist:ds, tk, ar, canal:cn, proj:pj, dias:dm});
+    const row=(l,v)=>v?`<dt>${l}</dt><dd title="${String(v).replace(/<[^>]+>/g,'')}">${v}</dd>`:'';
+    return `<div class="bp-per" style="--bp-c:${c}">
+      <div class="bp-per-hd"><div class="bp-per-av">${String.fromCharCode(65+i)}</div>
+        <div style="min-width:0"><div class="bp-per-n">${_flEsc(_bpPersonaNombre(dorm))}</div><div class="bp-per-s">${_flEsc(dorm)} · ${_flEsc(fin)}</div></div></div>
+      <div class="bp-per-sh"><span class="mk-trk"><b style="width:${(a.length/N*100).toFixed(1)}%;background:${c}"></b></span>${_bpPct(a.length,N)} <small style="color:var(--ink-4);font-weight:600">· ${a.length}</small></div>
+      <dl>
+        ${row('Género', g?`${g.k} <small>${Math.round(g.p*100)}%</small>`:'')}
+        ${row('Edad', ed&&ed.tot>=Math.max(5,a.length*.4)?`${ed.k} <small>(${ed.tot} c/ dato)</small>`:'')}
+        ${row('Vive en', ds.map(_flEsc).join(', '))}
+        ${row('Ticket', tk?_bpMon(tk)+(ar?` <small>· ${Math.round(ar)} m²</small>`:''):'')}
+        ${row('Llega por', cn?`${_flEsc(cn.k)} <small>${Math.round(cn.p*100)}%</small>`:'')}
+        ${row('Proyecto', pj?`${_flEsc(pj.k)} <small>${Math.round(pj.p*100)}%</small>`:'')}
+        ${row('Decide en', dm!=null?Math.round(dm)+' días <small>(mediana)</small>':'')}
+      </dl>
+      <button type="button" class="mk-link" onclick="bpVer('', '${_bpEnc('Persona '+String.fromCharCode(65+i)+' · '+nombre)}', '${key}')">Ver ${a.length} compradores →</button>
+    </div>`;
+  }).join('');
+  const cardPer=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Perfiles de comprador</h3><p>Los grupos más grandes según tipología y forma de pago (cada uno con al menos ${minN} compradores)</p></div></div>
+    <div class="bp-personas">${personas||'<div style="font-size:12.5px;color:var(--ink-4)">No hay grupos con suficientes compradores.</div>'}</div></div>`;
+
+  // ── ¿Quiénes son? ──
+  const cGen=_bpCnt(R,r=>r._gen), nGen=cGen.reduce((a,x)=>a+x[1],0);
+  const cEdad=_bpCnt(R,r=>r._edad).sort((a,b)=>a[0].localeCompare(b[0])), nEdad=cEdad.reduce((a,x)=>a+x[1],0);
+  const cardQuien=`<div class="mk-card"><div class="mk-card-hd"><div><h3>¿Quiénes son?</h3><p>Género y rango de edad del titular</p></div></div>
+    <div class="bp-sub">Género</div>${_bpBars(cGen,nGen,'#2563eb','gen')}
+    ${N-nGen>0?`<div class="bp-warn" style="background:transparent;border-color:var(--line);color:var(--ink-4)">${N-nGen} compradores sin género registrado</div>`:''}
+    <div class="bp-sub">Edad</div>${_bpBars(cEdad,nEdad,'#9333ea','edad')}
+    <div class="bp-warn">Dato parcial: solo ${nEdad} de ${N} compradores (${_bpPct(nEdad,N)}) tienen rango de edad en Evolta.</div></div>`;
+
+  // ── ¿Dónde viven? (compradores vs visitantes del mismo distrito) ──
+  const visM=new Map(); let visMin='';
+  (D.visitas||[]).filter(v=>!_bpProjs.size||_bpProjs.has(String(v.Proyecto||'').trim()))
+    .filter(v=>_matchDateRange(v.FechaVisita||'', dD, dH))
+    .forEach(v=>{ const f=_toISODate(v.FechaVisita||''); if(f&&(!visMin||f<visMin)) visMin=f; const d=_bpTxt(v.Distrito_Procedencia); if(!d) return; const id=String(v.NroDocTitular||v.NombresTitular||'').trim(); if(!visM.has(d)) visM.set(d,new Set()); visM.get(d).add(id); });
+  const cDist=_bpCnt(R,r=>r._dist), nDist=cDist.reduce((a,x)=>a+x[1],0), mxD=cDist[0]?cDist[0][1]:1;
+  // Cierre = compradores ÷ visitantes, contando solo ventas desde la primera visita registrada (misma ventana)
+  const cDistW=new Map(_bpCnt(R.filter(r=>{ const f=_toISODate(r.FechaVenta||''); return visMin&&f&&f>=visMin; }),r=>r._dist));
+  // Tabla por distrito o por provincia (botones del card)
+  const esProv=_bpGeo==='prov', gk=esProv?'prov':'dist', gf=r=>esProv?r._prov:r._dist;
+  const visG=new Map();
+  visM.forEach((set,d)=>{ const k=esProv?_bpProv(d):d; if(!visG.has(k)) visG.set(k,new Set()); set.forEach(id=>visG.get(k).add(id)); });
+  const cG=_bpCnt(R,gf), nG=cG.reduce((a,x)=>a+x[1],0), mxG=cG[0]?cG[0][1]:1;
+  const cGW=new Map(_bpCnt(R.filter(r=>{ const f=_toISODate(r.FechaVenta||''); return visMin&&f&&f>=visMin; }),gf));
+  const filasDist=cG.slice(0,esProv?20:12).map(([d,n])=>{
+    const vis=visG.has(d)?visG.get(d).size:0;
+    const det=esProv?_bpCnt(R.filter(r=>r._prov===d),r=>r._dist):[];
+    const sub=esProv&&(det.length>1||(det[0]&&normStr(det[0][0])!==normStr(d)))?`<small style="display:block;font-weight:500;color:var(--ink-4);white-space:normal;margin-top:2px">${det.slice(0,4).map(x=>_flEsc(x[0])+' '+x[1]).join(' · ')}${det.length>4?' · +'+(det.length-4)+' más':''}</small>`:'';
+    return `<tr><td class="bp-c" onclick="bpVer('${gk}','${_bpEnc(d)}')"><b>${_flEsc(d)}</b>${sub}<span class="bp-mini"><b style="width:${(n/mxG*100).toFixed(1)}%"></b></span></td><td>${n}</td><td>${_bpPct(n,nG)}</td><td>${vis?fN(vis):'—'}</td><td>${vis?((cGW.get(d)||0)/vis*100).toFixed(1)+'%':'—'}</td></tr>`;
+  }).join('');
+  const lblG=esProv?'Provincia':'Distrito';
+  const cardDonde=`<div class="mk-card bp-geo"><div class="mk-card-hd"><div><h3>¿Dónde viven?</h3><p>${lblG} de procedencia · compradores vs. visitantes de sala${visMin?' · *cierre con ventas desde '+_fmtFechaBP(visMin):''}</p></div>
+      <div style="display:flex;align-items:center;gap:12px"><div class="mk-seg"><button type="button" class="${esProv?'':'on'}" onclick="bpGeo('dist')">Distritos</button><button type="button" class="${esProv?'on':''}" onclick="bpGeo('prov')">Provincias</button></div>
+      <button type="button" class="mk-link" onclick="_exportarTablaExcel('#bp-tbl-dist','BuyerPersona_${esProv?'Provincias':'Distritos'}','Buyer Persona · ${esProv?'Provincias':'Distritos'} de procedencia',document.getElementById('bp-sub').textContent)">↓ Excel</button></div></div>
+    <div class="mk-tbl-wrap bp-geo-wrap"><table class="mk-tbl bp-tbl" id="bp-tbl-dist"><thead><tr><th>${lblG}</th><th>Compradores</th><th>% total</th><th>Visitantes</th><th title="Compradores desde la primera visita registrada ÷ visitantes únicos">Cierre*</th></tr></thead><tbody>${filasDist}</tbody></table></div></div>`;
+
+  // ── ¿Cómo pagan? ──
+  const cFin=_bpCnt(R,r=>r._fin), cEnt=_bpCnt(R.filter(r=>!/contado|ahorro/i.test(r._fin)),r=>r._ent).filter(x=>!/^(ninguno|ninguna|no aplica)$/i.test(x[0]));
+  const nEnt=cEnt.reduce((a,x)=>a+x[1],0);
+  const cardPaga=`<div class="mk-card"><div class="mk-card-hd"><div><h3>¿Cómo pagan?</h3><p>Forma de financiamiento y banco que financia</p></div></div>
+    <div class="bp-2col"><div><div class="bp-sub">Financiamiento</div>${_bpBars(cFin,N,'#16a34a','fin',6)}</div>
+    <div><div class="bp-sub">Entidad financiera</div>${_bpBars(cEnt,nEnt,'#0891b2','ent',6)}</div></div></div>`;
+
+  // ── ¿Qué compran? ──
+  const tiles=BP_DORM_ORDEN.map(d=>{
+    const a=R.filter(r=>r._dorm===d); if(!a.length) return '';
+    const tk=_aseMediana(a.map(r=>r._tk).filter(Boolean)), ar=_bpAvg(a.map(r=>r._area).filter(Boolean));
+    return `<div class="mk-tile bp-clk" style="margin:0" onclick="bpVer('dorm','${_bpEnc(d)}')" title="Clic para ver compradores"><div class="t-l">${d}</div><div class="t-v">${_bpPct(a.length,N)}</div><div class="t-s">${a.length} und · ${_bpMon(tk)}${ar?' · '+Math.round(ar)+' m²':''}</div></div>`;
+  }).join('');
+  const cTk=BP_TK_R.map(x=>[x[2],R.filter(r=>r._tkR===x[2]).length]).filter(x=>x[1]);
+  const mxTk=Math.max(...cTk.map(x=>x[1]),1);
+  const cardCompra=`<div class="mk-card"><div class="mk-card-hd"><div><h3>¿Qué compran?</h3><p>Tipología (ticket mediano y m² promedio) y rango de precio</p></div></div>
+    <div class="mk-tiles bp-tiles4">${tiles}</div>
+    <div class="bp-sub">Rango de ticket</div>
+    <div class="mk-bars">${cTk.map(([k,n])=>`<div class="mk-bar bp-clk" onclick="bpVer('tk','${_bpEnc(k)}')"><span>${k}</span><span class="mk-trk"><b style="width:${(n/mxTk*100).toFixed(1)}%;background:#d97706"></b></span><span>${n}<small>${_bpPct(n,N)}</small></span></div>`).join('')}</div>
+    <div class="bp-sub">Rango de área</div>
+    ${_bpBars(BP_AREA_R.map(x=>[x[2],R.filter(r=>r._arR===x[2]).length]).filter(x=>x[1]), R.filter(r=>r._arR).length, '#0891b2', 'ar', 5)}</div>`;
+
+  // ── ¿Cómo llegan? / ¿Qué tan rápido deciden? ──
+  const cCanal=_bpCnt(R,r=>r._canal);
+  const cDec=BP_DEC_R.map(x=>[x[2],R.filter(r=>r._decR===x[2]).length]).filter(x=>x[1]);
+  const nDec=cDec.reduce((a,x)=>a+x[1],0), mxDec=Math.max(...cDec.map(x=>x[1]),1);
+  const decDorm=BP_DORM_ORDEN.map(d=>{ const a=R.filter(r=>r._dorm===d&&r._dias!=null).map(r=>r._dias); return [d,_aseMediana(a),a.length]; }).filter(x=>x[2]>=3);
+  const mxDD=Math.max(1,...decDorm.map(x=>x[1]));
+  const cardLlega=`<div class="mk-card"><div class="mk-card-hd"><div><h3>¿Cómo llegan?</h3><p>Canal por el que nos conoció el comprador</p></div></div>${_bpBars(cCanal,N,'#2563eb','canal',9)}</div>`;
+  const cardDec=`<div class="mk-card"><div class="mk-card-hd"><div><h3>¿Qué tan rápido deciden?</h3><p>Días desde que se registró como prospecto hasta la venta · mediana <b>${diasMed!=null?Math.round(diasMed)+' días':'—'}</b></p></div></div>
+    <div class="mk-bars">${cDec.map(([k,n])=>`<div class="mk-bar bp-clk" onclick="bpVer('dec','${_bpEnc(k)}')"><span>${k}</span><span class="mk-trk"><b style="width:${(n/mxDec*100).toFixed(1)}%;background:#db2777"></b></span><span>${n}<small>${_bpPct(n,nDec)}</small></span></div>`).join('')}</div>
+    <div class="bp-sub">Mediana por tipología</div>
+    <div class="mk-bars">${decDorm.map(([k,m,n])=>`<div class="mk-bar bp-clk" onclick="bpVer('dorm','${_bpEnc(k)}')" title="${n} ventas con fecha de prospecto"><span>${k}</span><span class="mk-trk"><b style="width:${(m/mxDD*100).toFixed(1)}%;background:#f472b6"></b></span><span>${Math.round(m)}<small>días</small></span></div>`).join('')}</div>
+    ${N-nDec>0?`<div class="bp-warn" style="background:transparent;border-color:var(--line);color:var(--ink-4)">${N-nDec} ventas sin fecha de prospecto</div>`:''}</div>`;
+
+  // ── Hallazgos automáticos ──
+  const ins=[];
+  if(tFin) ins.push(`<b>${Math.round(tFin.p*100)}%</b> compra con <b>${_flEsc(tFin.k)}</b>; ${_bpPct(nBono,N)} usa algún bono del Estado.`);
+  if(tDist && cDist.length>1) ins.push(`Los 3 distritos que más compran (<b>${cDist.slice(0,3).map(x=>_flEsc(x[0])).join(', ')}</b>) suman el <b>${_bpPct(cDist.slice(0,3).reduce((a,x)=>a+x[1],0),nDist)}</b> de compradores.`);
+  const visTop=[...visM].map(([d,s])=>[d,s.size,cDistW.get(d)||0]).filter(x=>x[1]>=20).map(x=>[...x,x[2]/x[1]]);
+  if(visTop.length>=3){
+    const prom=visTop.reduce((a,x)=>a+x[2],0)/visTop.reduce((a,x)=>a+x[1],0);
+    const bajo=visTop.filter(x=>x[3]<prom*0.6).sort((a,b)=>b[1]-a[1])[0];
+    const alto=visTop.filter(x=>x[3]>prom*1.4).sort((a,b)=>b[1]-a[1])[0];
+    if(bajo) ins.push(`<b>${_flEsc(bajo[0])}</b> visita mucho (${bajo[1]} visitantes) pero cierra poco (${(bajo[3]*100).toFixed(1)}% vs ${(prom*100).toFixed(1)}% promedio).`);
+    if(alto) ins.push(`<b>${_flEsc(alto[0])}</b> es el distrito que mejor convierte: ${(alto[3]*100).toFixed(1)}% de sus visitantes compra.`);
+  }
+  if(tCanal) ins.push(`<b>${_flEsc(tCanal.k)}</b> trae al ${Math.round(tCanal.p*100)}% de compradores${cCanal[1]?`, seguido de <b>${_flEsc(cCanal[1][0])}</b> (${_bpPct(cCanal[1][1],N)})`:''}.`);
+  if(diasMed!=null) ins.push(`La mitad de los compradores decide en <b>${Math.round(diasMed)} días</b> o menos desde que deja sus datos.`);
+  const cardIns=`<div class="mk-card"><div class="mk-card-hd"><div><h3>Hallazgos</h3><p>Lectura automática del perfil con los filtros elegidos</p></div></div>
+    <ul class="mk-ins">${ins.map((t,i)=>`<li><span>${i+1}</span><span>${t}</span></li>`).join('')}</ul></div>`;
+
+  // ── Perfil por proyecto ──
+  const projs=[...new Set(R.map(r=>String(r.Proyecto||'').trim()))].sort((a,b)=>R.filter(r=>r.Proyecto===b).length-R.filter(r=>r.Proyecto===a).length);
+  const fx=(t)=>t?`${_flEsc(t.k)} <small>${Math.round(t.p*100)}%</small>`:'—';
+  const filasProj=projs.map(p=>{
+    const a=R.filter(r=>String(r.Proyecto||'').trim()===p);
+    const g=_bpCnt(a,r=>r._gen), nm=(g.find(x=>x[0]==='Mujer')||[0,0])[1], ng=g.reduce((s,x)=>s+x[1],0);
+    const dm=_aseMediana(a.map(r=>r._dias).filter(x=>x!=null));
+    return `<tr><td><b>${_flEsc(_flProjShort(p))}</b></td><td>${a.length}</td><td>${ng?Math.round(nm/ng*100)+'%':'—'}</td><td>${fx(_bpTop(a,r=>r._dist))}</td><td>${fx(_bpTop(a,r=>r._dorm))}</td><td>${fx(_bpTop(a,r=>r._fin))}</td><td>${fx(_bpTop(a,r=>r._canal))}</td><td>${_bpMon(_aseMediana(a.map(r=>r._tk).filter(Boolean)))}</td><td>${(()=>{const x=_bpAvg(a.map(r=>r._area).filter(Boolean));return x?Math.round(x)+' m²':'—';})()}</td><td>${dm!=null?Math.round(dm)+' días':'—'}</td></tr>`;
+  }).join('');
+  const cardProj=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Perfil por proyecto</h3><p>Rasgo más frecuente de cada proyecto y su peso</p></div>
+      <button type="button" class="mk-link" onclick="_exportarTablaExcel('#bp-tbl-proj','BuyerPersona_Proyectos','Buyer Persona · Perfil por proyecto',document.getElementById('bp-sub').textContent)">↓ Excel</button></div>
+    <div class="mk-tbl-wrap"><table class="mk-tbl bp-tbl" id="bp-tbl-proj" style="min-width:980px"><thead><tr><th>Proyecto</th><th>Compradores</th><th>% Mujeres</th><th>Distrito top</th><th>Tipología top</th><th>Financiamiento top</th><th>Canal top</th><th>Ticket mediano</th><th>Área prom.</th><th>Decide en</th></tr></thead><tbody>${filasProj}</tbody></table></div></div>`;
+
+  window._bpLast = {N, tGen, tDist, tDorm, tFin, tCanal, tEdad, tkMed, tkProm:_bpAvg(tks), tkDorm, areaDorm, areaProm, nBono, diasMed, minN, personas:_perPDF, ins:ins.slice(), visM, visMin, edadOk:!!(tEdad&&tEdad.tot>=Math.max(10,N*.4))};
+  wrap.innerHTML = top + cardPer
+    + `<div class="mk-row2 bp-eq">${cardQuien}${cardDonde}</div>`
+    + `<div class="mk-row2">${cardPaga}${cardCompra}</div>`
+    + `<div class="mk-row2">${cardLlega}${cardDec}${cardIns}</div>`
+    + cardProj;
+}
+// ── Informe PDF de Buyer Persona (mismo formato que el de Gestión de asesores) ──
+function bpInformePDF(){
+  const J = window.jspdf && window.jspdf.jsPDF;
+  if(!J || typeof J.API.autoTable!=='function'){ alert('No se pudo cargar el generador de PDF (revisa tu conexión a internet e inténtalo de nuevo).'); return; }
+  renderBuyerPersona();
+  const L = window._bpLast, R = _bpRows;
+  if(!L || !R.length){ alert('No hay ventas de departamentos con los filtros elegidos.'); return; }
+  const N = L.N;
+  const doc = new J({unit:'mm', format:'a4'});
+  const W = 210, M = 14;
+  const BRAND=[59,130,246], INK=[15,23,42], INK3=[100,116,139], SOFT=[245,248,255], LINEA=[226,232,240], ORO=[180,120,10];
+  // jsPDF (helvetica) solo trae Latin-1: guiones largos y símbolos raros se cambian
+  const T = v => String(v==null?'':v).replace(/<[^>]+>/g,'').replace(/[–—]/g,'-').replace(/[→]/g,'>').replace(/[^\x00-\xFF]/g,'');
+  const pc = (n,t) => t ? Math.round(n/t*100)+'%' : '-';
+  const desde = document.getElementById('bp-desde')?.value||'', hasta = document.getElementById('bp-hasta')?.value||'';
+  const fIso = v => v ? v.split('-').reverse().join('-') : '';
+  const periodo = desde||hasta ? (desde?fIso(desde):'inicio')+'  al  '+(hasta?fIso(hasta):'hoy') : 'Todo el histórico';
+  const proj = _bpProjs.size ? [..._bpProjs].map(_flProjShort).join(', ') : 'Todos los proyectos';
+  const ahora = new Date();
+  const generado = _aseFmtDia(ahora.getTime())+' '+_asePad(ahora.getHours())+':'+_asePad(ahora.getMinutes());
+
+  // Encabezado
+  doc.setFillColor(...BRAND); doc.rect(0,0,W,30,'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(18);
+  doc.text('Informe de Buyer Persona', M, 14);
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text('Padova · Perfil de los compradores de departamentos (ventas vigentes)', M, 22);
+
+  // Filtros usados
+  const anchos = {'Período de venta':52, 'Proyecto':78, 'Generado':52};
+  let fx = M;
+  [['Período de venta', periodo], ['Proyecto', proj], ['Generado', generado]].forEach(([k,v])=>{
+    const w = anchos[k];
+    doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...INK3); doc.text(T(k.toUpperCase()), fx, 38);
+    doc.setFont('helvetica','normal'); doc.setTextColor(...INK); doc.setFontSize(8.5);
+    let lin = doc.splitTextToSize(T(v), w-3);
+    if(lin.length>2) lin = [lin[0], lin[1].replace(/.{0,2}$/, '') + '...'];
+    lin.forEach((t,i)=>doc.text(t, fx, 43+i*4));
+    fx += w;
+  });
+
+  // Tarjetas de resumen
+  const tarjetas = [
+    ['Compradores', fN(N)],
+    ['Ticket mediano', _bpMon(L.tkMed)],
+    ['Área promedio', L.areaProm?Math.round(L.areaProm)+' m²':'-'],
+    ['Usa bono del Estado', pc(L.nBono,N)],
+  ];
+  const cw = (W-2*M-3*4)/4;
+  tarjetas.forEach(([lbl,val],i)=>{
+    const x = M + i*(cw+4);
+    doc.setFillColor(...SOFT); doc.setDrawColor(...LINEA); doc.roundedRect(x,50,cw,20,2,2,'FD');
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...INK3); doc.text(T(lbl.toUpperCase()), x+4, 57);
+    doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(...BRAND); doc.text(T(val), x+4, 66);
+  });
+
+  const titulo = (txt, sub, y) => {
+    doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(...INK); doc.text(T(txt), M, y);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...INK3); doc.text(T(sub), M, y+5);
+    doc.setDrawColor(...BRAND); doc.setLineWidth(.6); doc.line(M, y+7.5, M+14, y+7.5); doc.setLineWidth(.2);
+  };
+  const estiloTabla = {
+    theme:'grid', margin:{left:M,right:M},
+    styles:{font:'helvetica', fontSize:8.5, cellPadding:2, textColor:INK, lineColor:LINEA, lineWidth:.2, valign:'middle'},
+    headStyles:{fillColor:BRAND, textColor:255, fontStyle:'bold', halign:'center'},
+    alternateRowStyles:{fillColor:SOFT},
+  };
+  const nuevaSi = (y, alto) => { if(y + alto > 280){ doc.addPage(); return 20; } return y; };
+
+  // 1) El comprador típico
+  let y = 82;
+  titulo('El comprador típico', 'Rasgo más frecuente en cada dato y qué parte de los compradores lo comparte', y);
+  y += 12;
+  const quien = L.tGen ? (L.tGen.k==='Hombre'?'Hombre':'Mujer') : 'Comprador';
+  const frase = quien + (L.tDist?' de '+L.tDist.k:'') + (L.tDorm?' que busca un '+(L.tDorm.k==='Flat estudio'?'flat estudio':'depa de '+L.tDorm.k):'') + (L.edadOk?' ('+L.tEdad.k+')':'');
+  doc.setFillColor(...BRAND); doc.roundedRect(M, y, W-2*M, 12, 2, 2, 'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(255,255,255); doc.text(T(frase), M+5, y+7.8);
+  y += 16;
+  const attrs = [
+    ['Género', L.tGen?L.tGen.k:'-', L.tGen?Math.round(L.tGen.p*100)+'% del total':''],
+    ['Vive en', L.tDist?L.tDist.k:'-', L.tDist?Math.round(L.tDist.p*100)+'% del total':''],
+    ['Compra', L.tDorm?(L.tDorm.k==='Flat estudio'?'Flat estudio':'Depa '+L.tDorm.k):'-', L.tDorm?Math.round(L.tDorm.p*100)+'% del total'+(L.areaDorm?' · ~'+Math.round(L.areaDorm)+' m²':''):''],
+    ['Paga', L.tkDorm?_bpMon(L.tkDorm):'-', L.tDorm?'mediana '+L.tDorm.k:''],
+    ['Financia con', L.tFin?L.tFin.k:'-', L.tFin?Math.round(L.tFin.p*100)+'% del total':''],
+    ['Canal', L.tCanal?L.tCanal.k:'-', L.tCanal?Math.round(L.tCanal.p*100)+'% del total':''],
+  ];
+  const aw = (W-2*M-2*4)/3;
+  attrs.forEach(([l,v,sub],i)=>{
+    const x = M + (i%3)*(aw+4), yy = y + Math.floor(i/3)*20;
+    doc.setFillColor(...SOFT); doc.setDrawColor(...LINEA); doc.roundedRect(x,yy,aw,17,2,2,'FD');
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...INK3); doc.text(T(l.toUpperCase()), x+4, yy+5);
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...INK); doc.text(doc.splitTextToSize(T(v), aw-8)[0], x+4, yy+10.5);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...ORO); doc.text(T(sub), x+4, yy+14.6);
+  });
+  y += 44;
+
+  // 2) Hallazgos
+  const bul = L.ins.length ? L.ins.map(T) : ['Sin hallazgos con los filtros actuales.'];
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
+  const lineasBul = bul.map(t=>doc.splitTextToSize(t, W-2*M-14));
+  const altoBul = lineasBul.reduce((a,l)=>a+l.length*4.6+1.5, 0) + 12;
+  y = nuevaSi(y, altoBul);
+  doc.setFillColor(239,246,255); doc.setDrawColor(191,219,254); doc.roundedRect(M,y,W-2*M,altoBul,2,2,'FD');
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...BRAND); doc.text('HALLAZGOS', M+4, y+6);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(...INK);
+  let by = y+12;
+  lineasBul.forEach(l=>{ doc.text('•', M+4, by); doc.text(l, M+9, by); by += l.length*4.6+1.5; });
+  y += altoBul + 10;
+
+  // 3) Perfiles de comprador (la tabla no se parte entre páginas)
+  y = nuevaSi(y, 22 + Math.max(1,L.personas.length)*12);
+  titulo('Perfiles de comprador', 'Grupos más grandes según tipología y forma de pago (cada uno con al menos '+L.minN+' compradores)', y);
+  doc.autoTable(Object.assign({}, estiloTabla, {
+    startY: y+11,
+    head:[['','Perfil','Compradores','Género','Vive en','Ticket','Canal','Proyecto','Decide en']],
+    body: L.personas.length ? L.personas.map(q=>[
+      q.letra, T(q.titulo)+'\n'+T(q.grupo), fN(q.n)+'\n'+Math.round(q.p*100)+'%',
+      q.gen?T(q.gen.k)+' '+Math.round(q.gen.p*100)+'%':'-', T(q.dist.join(', '))||'-',
+      q.tk?_bpMon(q.tk)+(q.ar?'\n'+Math.round(q.ar)+' m²':''):'-',
+      q.canal?T(q.canal.k)+' '+Math.round(q.canal.p*100)+'%':'-', q.proj?T(q.proj.k)+' '+Math.round(q.proj.p*100)+'%':'-',
+      q.dias!=null?Math.round(q.dias)+' d':'-']) : [['','Sin grupos suficientes','','','','','','','']],
+    styles:Object.assign({}, estiloTabla.styles, {fontSize:7.8}),
+    columnStyles:{0:{halign:'center',fontStyle:'bold',textColor:BRAND,cellWidth:7},1:{halign:'left',fontStyle:'bold',cellWidth:36},2:{halign:'center'},3:{halign:'center'},4:{halign:'left'},5:{halign:'center'},6:{halign:'center'},7:{halign:'center'},8:{halign:'center'}},
+  }));
+  y = doc.lastAutoTable.finalY + 12;
+
+  // Tablas de distribución con barra: dos por fila (izquierda / derecha)
+  const half = (W-2*M-6)/2;
+  const tablaBarras = (head, filas, tot, color, lado, startY) => {
+    const left = lado==='izq' ? M : M+half+6;
+    doc.autoTable(Object.assign({}, estiloTabla, {
+      startY, margin:{left, right: W-left-half},
+      head:[[T(head),'N°','%','']],
+      body: filas.length ? filas.map(([k,n])=>[T(k), fN(n), pc(n,tot), '']) : [['Sin datos','','','']],
+      styles:Object.assign({}, estiloTabla.styles, {fontSize:8}),
+      columnStyles:{0:{halign:'left'},1:{halign:'center',cellWidth:11},2:{halign:'center',cellWidth:11},3:{cellWidth:24}},
+      didDrawCell: d => {
+        if(d.section!=='body' || d.column.index!==3 || !filas.length) return;
+        const mx = Math.max(...filas.map(x=>x[1]),1), n = filas[d.row.index] ? filas[d.row.index][1] : 0;
+        const bw = d.cell.width-4, bh = 2.2, bx = d.cell.x+2, byy = d.cell.y + d.cell.height/2 - bh/2;
+        doc.setFillColor(226,232,240); doc.rect(bx, byy, bw, bh, 'F');
+        doc.setFillColor(...color); doc.rect(bx, byy, Math.max(.4, bw*n/mx), bh, 'F');
+      },
+    }));
+    return doc.lastAutoTable.finalY;
+  };
+  const seccion = (tit, sub, izq, der) => {
+    // las dos tablas van juntas en la misma página
+    const filasMax = Math.max(izq?Math.max(izq[1].length,1):0, der?Math.max(der[1].length,1):0);
+    y = nuevaSi(y, 14 + (filasMax+1)*6.6);
+    titulo(tit, sub, y);
+    const y0 = y + 11;
+    const a = izq ? tablaBarras(izq[0], izq[1], izq[2], izq[3], 'izq', y0) : y0;
+    const b = der ? tablaBarras(der[0], der[1], der[2], der[3], 'der', y0) : y0;
+    y = Math.max(a, b) + 12;
+  };
+  const totDe = arr => arr.reduce((t,x)=>t+x[1],0);
+  const cnt = f => _bpCnt(R, f);
+
+  // 4) ¿Quiénes son?
+  const cGen = cnt(r=>r._gen), cEdad = cnt(r=>r._edad).sort((a,b)=>a[0].localeCompare(b[0]));
+  seccion('¿Quiénes son?', 'Género del titular ('+(N-totDe(cGen))+' sin dato) y rango de edad (solo '+totDe(cEdad)+' de '+N+' tienen edad en Evolta)',
+    ['Género', cGen, totDe(cGen), [37,99,235]], ['Rango de edad', cEdad, totDe(cEdad), [147,51,234]]);
+
+  // 5) ¿Dónde viven?
+  const cDis = cnt(r=>r._dist).slice(0,12), cPro = cnt(r=>r._prov).slice(0,12), nDis = totDe(cnt(r=>r._dist));
+  seccion('¿Dónde viven?', 'Distrito y provincia de procedencia (top 12)',
+    ['Distrito', cDis, nDis, [37,99,235]], ['Provincia', cPro, nDis, [8,145,178]]);
+  // cierre por distrito (compradores vs visitantes de sala)
+  if(L.visM && L.visM.size){
+    const cW = new Map(_bpCnt(R.filter(r=>{ const f=_toISODate(r.FechaVenta||''); return L.visMin&&f&&f>=L.visMin; }), r=>r._dist));
+    y = nuevaSi(y, 50);
+    doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...INK);
+    doc.text(T('Compradores vs. visitantes de sala por distrito'+(L.visMin?' (cierre con ventas desde '+_fmtFechaBP(L.visMin)+')':'')), M, y);
+    doc.autoTable(Object.assign({}, estiloTabla, {
+      startY: y+3,
+      head:[['Distrito','Compradores','% total','Visitantes','Cierre']],
+      body: cDis.map(([d,n])=>{ const v = L.visM.has(d)?L.visM.get(d).size:0; return [T(d), fN(n), pc(n,nDis), v?fN(v):'-', v?((cW.get(d)||0)/v*100).toFixed(1)+'%':'-']; }),
+      columnStyles:{0:{halign:'left',fontStyle:'bold'},1:{halign:'center'},2:{halign:'center'},3:{halign:'center'},4:{halign:'center',fontStyle:'bold'}},
+    }));
+    y = doc.lastAutoTable.finalY + 12;
+  }
+
+  // 6) ¿Cómo pagan?
+  const cFin = cnt(r=>r._fin), cEnt = _bpCnt(R.filter(r=>!/contado|ahorro/i.test(r._fin)), r=>r._ent).filter(x=>!/^(ninguno|ninguna|no aplica)$/i.test(x[0])).slice(0,10);
+  seccion('¿Cómo pagan?', 'Forma de financiamiento y entidad que financia', ['Financiamiento', cFin, N, [22,163,74]], ['Entidad financiera', cEnt, totDe(cEnt), [8,145,178]]);
+
+  // 7) ¿Qué compran?
+  const cTip = BP_DORM_ORDEN.map(d=>[d, R.filter(r=>r._dorm===d).length]).filter(x=>x[1]);
+  const cTk = BP_TK_R.map(x=>[x[2], R.filter(r=>r._tkR===x[2]).length]).filter(x=>x[1]);
+  seccion('¿Qué compran?', 'Tipología y rango de ticket', ['Tipología', cTip, N, [217,119,6]], ['Rango de ticket', cTk, N, [217,119,6]]);
+  y = nuevaSi(y-6, 45);
+  doc.autoTable(Object.assign({}, estiloTabla, {
+    startY: y,
+    head:[['Tipología','Unidades','% total','Ticket mediano','Área promedio','Decide en (mediana)']],
+    body: cTip.map(([d,n])=>{ const a = R.filter(r=>r._dorm===d); const ar=_bpAvg(a.map(r=>r._area).filter(Boolean)); const dm=_aseMediana(a.map(r=>r._dias).filter(x=>x!=null));
+      return [d, fN(n), pc(n,N), _bpMon(_aseMediana(a.map(r=>r._tk).filter(Boolean))), ar?Math.round(ar)+' m²':'-', dm!=null?Math.round(dm)+' días':'-']; }),
+    columnStyles:{0:{halign:'left',fontStyle:'bold'},1:{halign:'center'},2:{halign:'center'},3:{halign:'center'},4:{halign:'center'},5:{halign:'center'}},
+  }));
+  y = doc.lastAutoTable.finalY + 12;
+
+  // 8) ¿Cómo llegan? / ¿Qué tan rápido deciden?
+  const cCan = cnt(r=>r._canal).slice(0,10);
+  const cDec = BP_DEC_R.map(x=>[x[2], R.filter(r=>r._decR===x[2]).length]).filter(x=>x[1]);
+  seccion('¿Cómo llegan y qué tan rápido deciden?', 'Canal por el que nos conoció · días de prospecto a venta (mediana '+(L.diasMed!=null?Math.round(L.diasMed)+' días':'-')+')',
+    ['Canal', cCan, N, [37,99,235]], ['Tiempo de decisión', cDec, totDe(cDec), [219,39,119]]);
+
+  // 9) Perfil por proyecto
+  const nProjPDF = new Set(R.map(r=>String(r.Proyecto||'').trim())).size;
+  y = nuevaSi(y, 24 + nProjPDF*10);
+  titulo('Perfil por proyecto', 'Rasgo más frecuente de cada proyecto y su peso', y);
+  const projs = [...new Set(R.map(r=>String(r.Proyecto||'').trim()))].sort((a,b)=>R.filter(r=>r.Proyecto===b).length-R.filter(r=>r.Proyecto===a).length);
+  const fx2 = t => t ? T(t.k)+' '+Math.round(t.p*100)+'%' : '-';
+  doc.autoTable(Object.assign({}, estiloTabla, {
+    startY: y+11,
+    head:[['Proyecto','Compr.','% Mujeres','Distrito top','Tipología top','Financiamiento top','Canal top','Ticket med.','Área prom.','Decide en']],
+    body: projs.map(pj=>{
+      const a = R.filter(r=>String(r.Proyecto||'').trim()===pj);
+      const g = _bpCnt(a,r=>r._gen), nm=(g.find(x=>x[0]==='Mujer')||[0,0])[1], ng=g.reduce((t,x)=>t+x[1],0);
+      const ar=_bpAvg(a.map(r=>r._area).filter(Boolean)), dm=_aseMediana(a.map(r=>r._dias).filter(x=>x!=null));
+      return [T(_flProjShort(pj)), fN(a.length), ng?Math.round(nm/ng*100)+'%':'-', fx2(_bpTop(a,r=>r._dist)), fx2(_bpTop(a,r=>r._dorm)), fx2(_bpTop(a,r=>r._fin)), fx2(_bpTop(a,r=>r._canal)), _bpMon(_aseMediana(a.map(r=>r._tk).filter(Boolean))), ar?Math.round(ar)+' m²':'-', dm!=null?Math.round(dm)+' d':'-'];
+    }),
+    styles:Object.assign({}, estiloTabla.styles, {fontSize:7.5, cellPadding:1.6}),
+    columnStyles:{0:{halign:'left',fontStyle:'bold'},1:{halign:'center'},2:{halign:'center'},3:{halign:'center'},4:{halign:'center'},5:{halign:'center'},6:{halign:'center'},7:{halign:'center'},8:{halign:'center'},9:{halign:'center'}},
+  }));
+
+  // Pie de página con numeración
+  const n = doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){
+    doc.setPage(i);
+    doc.setDrawColor(...LINEA); doc.line(M, 287, W-M, 287);
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...INK3);
+    doc.text('Padova · Informe de Buyer Persona', M, 292);
+    doc.text('Página '+i+' de '+n, W-M, 292, {align:'right'});
+  }
+  doc.save('informe_buyer_persona_'+ahora.toISOString().slice(0,10)+'.pdf');
+}
+function _fmtFechaBP(iso){ const [y,m,d]=String(iso).split('-'); return d+'/'+m+'/'+y; }
+
 function nav(id, el){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('panel-'+id)?.classList.add('active');
   el.classList.add('active');
   if(id==='pricing') renderPricing();
+  if(id==='buyerpersona') renderBuyerPersona();
   if(id==='mercado'){
     // Cada vez que se entra a Estudio de Mercado se resetean los filtros
     // (distrito/inmobiliaria/proyecto/búsqueda/periodo) de las 3 pestañas,
