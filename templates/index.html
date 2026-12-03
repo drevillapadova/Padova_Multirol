@@ -29,6 +29,17 @@ html,body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkM
 .brand-mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#3b82f6,#2563eb);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
 .brand-name{font-weight:700;color:#111827;font-size:14px;letter-spacing:-0.01em}
 .brand-sub{font-size:10px;color:#9ca3af;letter-spacing:0.08em;text-transform:uppercase;margin-top:1px}
+.sb-user{margin-top:auto;padding-top:12px;border-top:1px solid #e5e7eb;display:flex;flex-direction:column;gap:4px}
+.sb-user a.nav-item{text-decoration:none}
+.sb-user-n{display:flex;align-items:center;gap:10px;padding:6px 10px}
+.sb-user-av{flex:none;width:28px;height:28px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;text-transform:uppercase}
+.sb-user-n .nav-lbl{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.sb-user-n b{font-size:12.5px;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-n small{font-size:11px;color:#9ca3af}
+html.dark .sb-user{border-color:#334155}
+html.dark .sb-user-n b{color:#e2e8f0}
+html.dark .sb-user-av{background:#1e3a5f;color:#60a5fa}
+.app.sb-collapsed .sb-user-n{justify-content:center;padding:6px 0}
 .nav-group{font-size:10px;letter-spacing:0.1em;color:#9ca3af;text-transform:uppercase;padding:14px 10px 6px;font-weight:600}
 .nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;font-size:13px;color:#4b5563;cursor:pointer;transition:background .15s,color .15s}
 .nav-item:hover{background:#f1f5f9;color:#111827}
@@ -1661,6 +1672,12 @@ html.dark table.tbl tbody tr:hover td{background:#253347!important}
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 </head>
 <body>
+<script>
+// Usuario y permisos que entrega el servidor (Jinja). secciones/apis = null → ve todo.
+window.ME = {{ (me or {})|tojson }};
+const _meSecOk = id => !window.ME || !window.ME.secciones || window.ME.secciones.includes(id);
+const _meApiOk = path => !window.ME || !window.ME.apis || window.ME.apis.includes(path);
+</script>
 <button class="hamburger" onclick="toggleSidebar()" aria-label="Menú">
   <span></span><span></span><span></span>
 </button>
@@ -1688,6 +1705,10 @@ html.dark table.tbl tbody tr:hover td{background:#253347!important}
   <div class="nav-item" onclick="nav('mercado',this)" title="Estudio de Mercado"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg><span class="nav-lbl">Estudio de Mercado</span></div>
   <div class="nav-item" onclick="nav('buyerpersona',this)" title="Buyer Persona"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span class="nav-lbl">Buyer Persona</span></div>
   <div class="nav-item" onclick="nav('stockproy',this)" title="Stock Proyecto"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="nav-lbl">Stock Proyecto</span></div>
+  <div class="sb-user" id="sb-user" style="display:none">
+    <div class="sb-user-n"><span class="sb-user-av" id="sb-user-av">U</span><span class="nav-lbl"><b id="sb-user-name"></b><small id="sb-user-rol"></small></span></div>
+    <a class="nav-item" href="/logout" title="Cerrar sesión"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="nav-lbl">Cerrar sesión</span></a>
+  </div>
 </aside>
 
 <!-- ═══════════ DIRECTOR COMERCIAL ═══════════ -->
@@ -2473,16 +2494,20 @@ async function loadAll(forzarRefresh){
     // abrir el dashboard basta con leer lo que ya está en caché — instantáneo. Solo el
     // botón "↻ Actualizar" fuerza una relectura completa del Google Sheet (más lento).
     if(forzarRefresh) await fetch(API+'/api/refresh',{method:'POST'}).catch(()=>{});
+    // Cada rol pide solo los datos que tiene permitidos (el servidor igual rechaza el resto).
+    const _get = ruta => _meApiOk(ruta)
+      ? fetch(API+ruta).then(r=>{ if(r.status===401){ location.href='/login'; return {}; } return r.ok?r.json():{}; })
+      : Promise.resolve({});
     const [fR,vR,cR,pR,dR,viR,invR,idR,fcR] = await Promise.all([
-      fetch(API+'/api/funnel').then(r=>r.json()),
-      fetch(API+'/api/ventas').then(r=>r.json()),
-      fetch(API+'/api/campanas').then(r=>r.json()),
-      fetch(API+'/api/prospectos').then(r=>r.json()),
-      fetch(API+'/api/desistimientos').then(r=>r.json()),
-      fetch(API+'/api/visitas').then(r=>r.json()),
-      fetch(API+'/api/inversion').then(r=>r.json()),
-      fetch(API+'/api/ingreso_deposito').then(r=>r.json()),
-      fetch(API+'/api/flujo_caja').then(r=>r.json()),
+      _get('/api/funnel'),
+      _get('/api/ventas'),
+      _get('/api/campanas'),
+      _get('/api/prospectos'),
+      _get('/api/desistimientos'),
+      _get('/api/visitas'),
+      _get('/api/inversion'),
+      _get('/api/ingreso_deposito'),
+      _get('/api/flujo_caja'),
     ]);
     D.funnel          = fR.data||{};
     D.ventas          = vR.ventas||[];
@@ -2497,11 +2522,14 @@ async function loadAll(forzarRefresh){
     D.flujoCaja       = fcR.data||[];
     D.updatedAt  = fR.updated_at||vR.updated_at||'—';
     // también stock completo
-    fetch(API+'/api/stock').then(r=>r.json()).then(s=>{D.stock=s.data||[];renderAll();if(typeof _mkRender!=='undefined'&&(D.mercado||[]).length)_mkRender();}).catch(()=>renderAll());
-    fetch(API+'/api/mercado').then(r=>r.json()).then(m=>{D.mercado=m.data||[];if(typeof _mkRender!=='undefined')_mkRender();}).catch(()=>{});
-    fetch(API+'/api/mercado_ventas').then(r=>r.json()).then(m=>{D.mercadoVentas=m.data||[];if(typeof _mkRender!=='undefined')_mkRender();}).catch(()=>{});
-    fetch(API+'/api/meta_cobranza').then(r=>r.json()).then(m=>{D.metaCobranza=m.data||[];if(typeof renderAdmVentas!=='undefined')renderAdmVentas();}).catch(()=>{});
-    fetch(API+'/api/escritura_publica').then(r=>r.json()).then(m=>{D.escrituraPublica=m.data||[];if(typeof renderAdmVentas!=='undefined')renderAdmVentas();}).catch(()=>{});
+    if(_meApiOk('/api/stock')) fetch(API+'/api/stock').then(r=>r.json()).then(s=>{D.stock=s.data||[];renderAll();if(typeof _mkRender!=='undefined'&&(D.mercado||[]).length)_mkRender();}).catch(()=>renderAll());
+    else renderAll();
+    if(_meSecOk('mercado')){
+      _get('/api/mercado').then(m=>{D.mercado=m.data||[];if(typeof _mkRender!=='undefined')_mkRender();}).catch(()=>{});
+      _get('/api/mercado_ventas').then(m=>{D.mercadoVentas=m.data||[];if(typeof _mkRender!=='undefined')_mkRender();}).catch(()=>{});
+    }
+    _get('/api/meta_cobranza').then(m=>{D.metaCobranza=m.data||[];if(typeof renderAdmVentas!=='undefined')renderAdmVentas();}).catch(()=>{});
+    _get('/api/escritura_publica').then(m=>{D.escrituraPublica=m.data||[];if(typeof renderAdmVentas!=='undefined')renderAdmVentas();}).catch(()=>{});
     _schedNextRefresh();
   }catch(e){
     console.error(e);
@@ -2518,13 +2546,13 @@ function _schedNextRefresh(){
 
 
 function renderAll(){
-  renderDirector();
-  renderPricing();
-  renderAdmVentas();
-  renderFunnelMkt();
-  renderAsesores();
-  renderStockProy();
-  try{ renderBuyerPersona(); }catch(e){ console.error(e); }
+  if(_meSecOk('director')) renderDirector();
+  if(_meSecOk('pricing')) renderPricing();
+  if(_meSecOk('admventas')) renderAdmVentas();
+  if(_meSecOk('funnelmkt')) renderFunnelMkt();
+  if(_meSecOk('asesores')) renderAsesores();
+  if(_meSecOk('stockproy')) renderStockProy();
+  if(_meSecOk('buyerpersona')) try{ renderBuyerPersona(); }catch(e){ console.error(e); }
   document.querySelectorAll('.page-sub').forEach(el=>{
     if(!el.textContent.includes('Error')&&!el.textContent.includes('Cargando'))
       el.textContent+=' · Auto-actualiza cada hora';
@@ -11010,6 +11038,7 @@ function bpInformePDF(){
 function _fmtFechaBP(iso){ const [y,m,d]=String(iso).split('-'); return d+'/'+m+'/'+y; }
 
 function nav(id, el){
+  if(!_meSecOk(id)) return;
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('panel-'+id)?.classList.add('active');
@@ -12778,6 +12807,23 @@ function _mkRenderMapaLista(filtrado, st, modoClic){
 }
 
 // ─── INIT ──────────────────────────────────────────────────────────────────
+(function _aplicarRol(){
+  const me = window.ME || {};
+  document.querySelectorAll('.sidebar .nav-item[onclick^="nav("]').forEach(el=>{
+    const id = (el.getAttribute('onclick').match(/nav\('([^']+)'/)||[])[1];
+    if(id && !_meSecOk(id)) el.remove();
+  });
+  if(me.secciones && me.secciones.length){
+    const first = document.querySelector('.sidebar .nav-item[onclick^="nav("]');
+    if(first) nav(me.secciones[0], first);
+  }
+  if(me.auth && me.user){
+    document.getElementById('sb-user').style.display='flex';
+    document.getElementById('sb-user-name').textContent = me.user;
+    document.getElementById('sb-user-av').textContent = me.user.charAt(0);
+    document.getElementById('sb-user-rol').textContent = me.rol==='admin'?'Administración':me.rol==='finanzas'?'Finanzas':me.rol;
+  }
+})();
 ['dir-año'].forEach(id=>{
   const el=document.getElementById(id);
   if(el&&!el.value) el.value='2026';

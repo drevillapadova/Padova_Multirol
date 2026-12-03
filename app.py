@@ -1,6 +1,7 @@
 import os, io, re, requests, math, time, json
 from datetime import datetime, timedelta
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, session, redirect
+import hmac, secrets
 from apscheduler.schedulers.background import BackgroundScheduler
 try:
     from dotenv import load_dotenv
@@ -12,6 +13,119 @@ import pytz
 
 app  = Flask(__name__)
 LIMA = pytz.timezone("America/Lima")
+
+# ══════════════════════════════════════════════════════════════
+# ACCESO POR USUARIO Y ROL
+# Usuarios en la variable de entorno DASH_USERS (nunca en el código):
+#   DASH_USERS = "usuario:clave:rol;usuario2:clave2:rol2"
+# Roles: admin (ve todo) · finanzas (solo Adm. de Ventas).
+# SECRET_KEY firma la cookie de sesión: si no se define, las sesiones se
+# pierden cada vez que el servidor se reinicia.
+# Sin DASH_USERS el login queda desactivado (para desarrollo local).
+# ══════════════════════════════════════════════════════════════
+app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+app.config.update(
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "1") == "1" and bool(os.getenv("PORT")),
+)
+
+# Qué ve cada rol: secciones del menú (ids de nav) y endpoints de datos permitidos.
+# None = todo.
+ROLES = {
+    "admin": {"secciones": None, "apis": None},
+    "finanzas": {
+        "secciones": ["admventas"],
+        "apis": {"/api/status", "/api/ventas", "/api/ingreso_deposito", "/api/flujo_caja",
+                 "/api/meta_cobranza", "/api/escritura_publica", "/api/refresh", "/api/me"},
+    },
+}
+
+def _cargar_usuarios():
+    users = {}
+    for item in os.getenv("DASH_USERS", "").split(";"):
+        partes = [x.strip() for x in item.split(":")]
+        if len(partes) != 3 or not partes[0] or not partes[1]:
+            continue
+        usuario, clave, rol = partes
+        if rol not in ROLES:
+            print(f"   [auth] rol desconocido '{rol}' para '{usuario}': se ignora")
+            continue
+        users[usuario.lower()] = {"clave": clave, "rol": rol}
+    return users
+
+USERS = _cargar_usuarios()
+AUTH_ON = bool(USERS)
+if not AUTH_ON:
+    print("   [auth] DASH_USERS vacío: login DESACTIVADO (cualquiera con el link ve todo)")
+
+def _usuario_actual():
+    u = session.get("user")
+    return u if u in USERS else None
+
+def _me():
+    if not AUTH_ON:
+        return {"auth": False, "user": None, "rol": "admin", "secciones": None, "apis": None}
+    u = _usuario_actual()
+    rol = USERS[u]["rol"] if u else None
+    cfg = ROLES.get(rol) or {}
+    apis = cfg.get("apis")
+    return {"auth": True, "user": u, "rol": rol, "secciones": cfg.get("secciones"),
+            "apis": sorted(apis) if apis is not None else None}
+
+@app.before_request
+def _control_acceso():
+    if not AUTH_ON:
+        return
+    ruta = request.path
+    if ruta in ("/login", "/logout", "/favicon.ico") or ruta.startswith("/static/"):
+        return
+    u = _usuario_actual()
+    if not u:
+        if ruta.startswith("/api/"):
+            return jsonify({"error": "no autenticado"}), 401
+        return redirect("/login")
+    apis = ROLES[USERS[u]["rol"]]["apis"]
+    if apis is not None and ruta.startswith("/api/") and ruta not in apis:
+        return jsonify({"error": "sin permiso"}), 403
+
+_login_intentos = {}  # ip -> [timestamps] (freno simple a intentos repetidos)
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if not AUTH_ON:
+        return redirect("/")
+    error = ""
+    if request.method == "POST":
+        ip = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
+        ahora = time.time()
+        recientes = [t for t in _login_intentos.get(ip, []) if ahora - t < 600]
+        if len(recientes) >= 10:
+            error = "Demasiados intentos. Espera unos minutos."
+        else:
+            usuario = (request.form.get("usuario") or "").strip().lower()
+            clave = request.form.get("clave") or ""
+            info = USERS.get(usuario)
+            if info and hmac.compare_digest(info["clave"].encode(), clave.encode()):
+                _login_intentos.pop(ip, None)
+                session.clear()
+                session.permanent = True
+                session["user"] = usuario
+                return redirect("/")
+            recientes.append(ahora)
+            _login_intentos[ip] = recientes
+            error = "Usuario o contraseña incorrectos."
+    return render_template("login.html", error=error)
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect("/login" if AUTH_ON else "/")
+
+@app.route("/api/me")
+def api_me():
+    return jsonify(_me())
 
 META_ACCESS_TOKEN = os.getenv("META_ACCESS_TOKEN", "")
 META_ACCESS_TOKEN_MIRANO_BM = os.getenv("META_ACCESS_TOKEN_MIRANO_BM", "")
@@ -971,7 +1085,7 @@ def actualizar_cache():
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", me=_me())
 
 
 @app.route("/api/status")
