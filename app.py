@@ -18,7 +18,7 @@ LIMA = pytz.timezone("America/Lima")
 # ACCESO POR USUARIO Y ROL
 # Usuarios en la variable de entorno DASH_USERS (nunca en el código):
 #   DASH_USERS = "usuario:clave:rol;usuario2:clave2:rol2"
-# Roles: admin (ve todo) · finanzas (solo Adm. de Ventas).
+# Roles: admin (ve todo) · finanzas (solo Adm. de Ventas) · marketing (solo Marketing).
 # SECRET_KEY firma la cookie de sesión: si no se define, las sesiones se
 # pierden cada vez que el servidor se reinicia.
 # Sin DASH_USERS el login queda desactivado (para desarrollo local).
@@ -39,6 +39,12 @@ ROLES = {
         "secciones": ["admventas"],
         "apis": {"/api/status", "/api/ventas", "/api/ingreso_deposito", "/api/flujo_caja",
                  "/api/meta_cobranza", "/api/escritura_publica", "/api/refresh", "/api/me"},
+    },
+    "marketing": {
+        "secciones": ["funnelmkt"],
+        "apis": {"/api/status", "/api/me", "/api/refresh", "/api/funnel", "/api/ventas", "/api/campanas",
+                 "/api/prospectos", "/api/desistimientos", "/api/visitas", "/api/inversion", "/api/stock",
+                 "/api/meta_ads", "/api/generar_ppt_marketing", "/api/analizar_ia", "/api/chat_ia"},
     },
 }
 

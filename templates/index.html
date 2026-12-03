@@ -12821,7 +12821,7 @@ function _mkRenderMapaLista(filtrado, st, modoClic){
     document.getElementById('sb-user').style.display='flex';
     document.getElementById('sb-user-name').textContent = me.user;
     document.getElementById('sb-user-av').textContent = me.user.charAt(0);
-    document.getElementById('sb-user-rol').textContent = me.rol==='admin'?'Administración':me.rol==='finanzas'?'Finanzas':me.rol;
+    document.getElementById('sb-user-rol').textContent = me.rol==='admin'?'Administración':me.rol==='finanzas'?'Finanzas':me.rol==='marketing'?'Marketing':me.rol;
   }
 })();
 ['dir-año'].forEach(id=>{
