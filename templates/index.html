@@ -10444,6 +10444,8 @@ function _bpCnt(rows,f){
   return [...m].sort((a,b)=>b[1]-a[1]);
 }
 const _bpTop=(rows,f)=>{ const c=_bpCnt(rows,f), tot=c.reduce((a,x)=>a+x[1],0); return c.length?{k:c[0][0],n:c[0][1],tot,p:c[0][1]/tot}:null; };
+const _bpGenTop=rows=>{ const t=_bpTop(rows,r=>r._gen); if(!t) return null; const c=_bpCnt(rows,r=>r._gen); return (c[1]&&c[1][1]===c[0][1])?Object.assign({},t,{k:'Mixto'}):t; };
+const _bpDormTxt=d=>d==='Flat estudio'?'Flat estudio':'Depa '+d;
 const _bpEnc=v=>encodeURIComponent(v).replace(/'/g,'%27');
 
 // Dimensiones (las usan las barras clicables y el popup de compradores)
@@ -10519,9 +10521,7 @@ function bpVerDist(dist){
 
 const BP_ICON_USER='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>';
 
-function _bpPersonaNombre(dorm){
-  return dorm==='Flat estudio'?'Primer depa / inversión':dorm==='1 dorm.'?'Independiente':dorm==='2 dorm.'?'Pareja joven':'Familia';
-}
+function _bpPersonaNombre(dorm){ return _bpDormTxt(dorm); }
 
 function renderBuyerPersona(){
   const wrap=document.getElementById('bp-content');
@@ -10537,7 +10537,7 @@ function renderBuyerPersona(){
   if(!N){ wrap.innerHTML='<div class="mk-card" style="padding:40px;text-align:center;color:var(--ink-3)">No hay ventas de departamentos con estos filtros.</div>'; return; }
 
   // ── comprador típico ──
-  const tGen=_bpTop(R,r=>r._gen), tDist=_bpTop(R,r=>r._dist), tFin=_bpTop(R,r=>r._fin),
+  const tGen=_bpGenTop(R), tDist=_bpTop(R,r=>r._dist), tFin=_bpTop(R,r=>r._fin),
         tDorm=_bpTop(R,r=>r._dorm), tCanal=_bpTop(R,r=>r._canal), tEdad=_bpTop(R,r=>r._edad);
   const tks=R.map(r=>r._tk).filter(Boolean), tkMed=_aseMediana(tks);
   const areas=R.map(r=>r._area).filter(Boolean), areaProm=_bpAvg(areas);
@@ -10559,17 +10559,17 @@ function renderBuyerPersona(){
       <div class="a-l">${l}</div><div class="a-v" title="${_flEsc(String(v))}">${_flEsc(String(v))}</div>
       ${t?`<div class="a-bar"><i style="width:${Math.round(t.p*100)}%"></i></div><div class="a-s"><b>${Math.round(t.p*100)}%</b> del total${sub?' · '+sub:''}</div>`:`<div class="a-s">${sub||''}</div>`}
     </div></div>`;
-  const quien = tGen ? (tGen.k==='Hombre'?'Hombre':'Mujer') : 'Comprador';
+  const quien = tGen && tGen.k!=='Mixto' ? tGen.k : 'Comprador';
   const titular = `${quien}${tDist?' de <b>'+_flEsc(tDist.k)+'</b>':''}${tDorm?' que busca un <b>'+(tDorm.k==='Flat estudio'?'flat estudio':'depa de '+_flEsc(tDorm.k))+'</b>':''}`;
   const edadTxt = tEdad&&tEdad.tot>=Math.max(10,N*.4) ? ' · '+_flEsc(tEdad.k) : '';
   const hero=`<div class="bp-hero">
       <div class="bp-hero-hd"><div class="bp-ava">${BP_ICON_USER}</div><div style="min-width:0">
         <div class="h-l">El comprador típico${edadTxt}</div>
         <div class="h-t">${titular}</div>
-        <div class="h-s">Rasgo más frecuente en cada dato · ${fN(N)} compradores</div>
+        <div class="h-s">Combina el rasgo más frecuente de cada dato, calculado por separado (no es una persona real) · ${fN(N)} compradores</div>
       </div></div>
       <div class="bp-attrs">
-        ${attr(IC.gen,'Género', tGen?tGen.k:'—', tGen)}
+        ${attr(IC.gen,'Género', tGen?(tGen.k==='Mixto'?'Mixto (empate)':tGen.k):'—', tGen)}
         ${attr(IC.dist,'Vive en', tDist?tDist.k:'—', tDist)}
         ${attr(IC.dorm,'Compra', tDorm?(tDorm.k==='Flat estudio'?'Flat estudio':'Depa '+tDorm.k):'—', tDorm, areaDorm?'~'+Math.round(areaDorm)+' m²':'')}
         ${attr(IC.tk,'Paga', tkDorm?_bpMon(tkDorm):'—', null, tDorm?'mediana '+(tDorm.k==='Flat estudio'?'flat':tDorm.k):'')}
@@ -10592,20 +10592,20 @@ function renderBuyerPersona(){
   const segs=[...segM].filter(([,a])=>a.length>=minN).sort((a,b)=>b[1].length-a[1].length).slice(0,4);
   const personas=segs.map(([k,a],i)=>{
     const [dorm,fin]=k.split('||'), c=BP_COLORS[i%BP_COLORS.length];
-    const g=_bpTop(a,r=>r._gen), ds=_bpCnt(a,r=>r._dist).slice(0,2).map(x=>x[0]), cn=_bpTop(a,r=>r._canal),
+    const g=_bpGenTop(a), ds=_bpCnt(a,r=>r._dist).slice(0,2).map(x=>x[0]), cn=_bpTop(a,r=>r._canal),
           pj=_bpTop(a,r=>_flProjShort(r.Proyecto)), ed=_bpTop(a,r=>r._edad);
     const tk=_aseMediana(a.map(r=>r._tk).filter(Boolean)), ar=_bpAvg(a.map(r=>r._area).filter(Boolean)),
           dm=_aseMediana(a.map(r=>r._dias).filter(x=>x!=null));
     const key='p'+(_bpPopN++); _bpPop[key]=a;
     const nombre=_bpPersonaNombre(dorm)+' · '+fin;
-    _perPDF.push({letra:String.fromCharCode(65+i), titulo:_bpPersonaNombre(dorm), grupo:dorm+' · '+fin, n:a.length, p:a.length/N, gen:g, dist:ds, tk, ar, canal:cn, proj:pj, dias:dm});
+    _perPDF.push({letra:String.fromCharCode(65+i), titulo:_bpDormTxt(dorm), grupo:'Paga con '+fin+(a.length<10?' (pocos datos)':''), n:a.length, p:a.length/N, gen:g, dist:ds, tk, ar, canal:cn, proj:pj, dias:dm});
     const row=(l,v)=>v?`<dt>${l}</dt><dd title="${String(v).replace(/<[^>]+>/g,'')}">${v}</dd>`:'';
     return `<div class="bp-per" style="--bp-c:${c}">
       <div class="bp-per-hd"><div class="bp-per-av">${String.fromCharCode(65+i)}</div>
-        <div style="min-width:0"><div class="bp-per-n">${_flEsc(_bpPersonaNombre(dorm))}</div><div class="bp-per-s">${_flEsc(dorm)} · ${_flEsc(fin)}</div></div></div>
+        <div style="min-width:0"><div class="bp-per-n">${_flEsc(_bpDormTxt(dorm))}</div><div class="bp-per-s">Paga con ${_flEsc(fin)}</div></div>${a.length<10?'<span class="mk-pill warn" style="margin-left:auto;min-height:22px;font-size:10.5px" title="Con menos de 10 compradores, un caso más o menos cambia los porcentajes">Pocos datos</span>':''}</div>
       <div class="bp-per-sh"><span class="mk-trk"><b style="width:${(a.length/N*100).toFixed(1)}%;background:${c}"></b></span>${_bpPct(a.length,N)} <small style="color:var(--ink-4);font-weight:600">· ${a.length}</small></div>
       <dl>
-        ${row('Género', g?`${g.k} <small>${Math.round(g.p*100)}%</small>`:'')}
+        ${row('Género', g?(g.k==='Mixto'?'Mixto <small>empate</small>':`${g.k} <small>${Math.round(g.p*100)}%</small>`):'')}
         ${row('Edad', ed&&ed.tot>=Math.max(5,a.length*.4)?`${ed.k} <small>(${ed.tot} c/ dato)</small>`:'')}
         ${row('Vive en', ds.map(_flEsc).join(', '))}
         ${row('Ticket', tk?_bpMon(tk)+(ar?` <small>· ${Math.round(ar)} m²</small>`:''):'')}
@@ -10616,7 +10616,7 @@ function renderBuyerPersona(){
       <button type="button" class="mk-link" onclick="bpVer('', '${_bpEnc('Persona '+String.fromCharCode(65+i)+' · '+nombre)}', '${key}')">Ver ${a.length} compradores →</button>
     </div>`;
   }).join('');
-  const cardPer=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Perfiles de comprador</h3><p>Los grupos más grandes según tipología y forma de pago (cada uno con al menos ${minN} compradores)</p></div></div>
+  const cardPer=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Perfiles de comprador</h3><p>Los grupos más grandes según tipología y forma de pago (cada uno con al menos ${minN} compradores) · los datos de cada grupo se calculan solo con sus compradores</p></div></div>
     <div class="bp-personas">${personas||'<div style="font-size:12.5px;color:var(--ink-4)">No hay grupos con suficientes compradores.</div>'}</div></div>`;
 
   // ── ¿Quiénes son? ──
@@ -10797,15 +10797,15 @@ function bpInformePDF(){
 
   // 1) El comprador típico
   let y = 82;
-  titulo('El comprador típico', 'Rasgo más frecuente en cada dato y qué parte de los compradores lo comparte', y);
+  titulo('El comprador típico', 'Rasgo más frecuente de cada dato, calculado por separado (no es una persona real)', y);
   y += 12;
-  const quien = L.tGen ? (L.tGen.k==='Hombre'?'Hombre':'Mujer') : 'Comprador';
+  const quien = L.tGen && L.tGen.k!=='Mixto' ? L.tGen.k : 'Comprador';
   const frase = quien + (L.tDist?' de '+L.tDist.k:'') + (L.tDorm?' que busca un '+(L.tDorm.k==='Flat estudio'?'flat estudio':'depa de '+L.tDorm.k):'') + (L.edadOk?' ('+L.tEdad.k+')':'');
   doc.setFillColor(...BRAND); doc.roundedRect(M, y, W-2*M, 12, 2, 2, 'F');
   doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(255,255,255); doc.text(T(frase), M+5, y+7.8);
   y += 16;
   const attrs = [
-    ['Género', L.tGen?L.tGen.k:'-', L.tGen?Math.round(L.tGen.p*100)+'% del total':''],
+    ['Género', L.tGen?(L.tGen.k==='Mixto'?'Mixto (empate)':L.tGen.k):'-', L.tGen?Math.round(L.tGen.p*100)+'% del total':''],
     ['Vive en', L.tDist?L.tDist.k:'-', L.tDist?Math.round(L.tDist.p*100)+'% del total':''],
     ['Compra', L.tDorm?(L.tDorm.k==='Flat estudio'?'Flat estudio':'Depa '+L.tDorm.k):'-', L.tDorm?Math.round(L.tDorm.p*100)+'% del total'+(L.areaDorm?' · ~'+Math.round(L.areaDorm)+' m²':''):''],
     ['Paga', L.tkDorm?_bpMon(L.tkDorm):'-', L.tDorm?'mediana '+L.tDorm.k:''],
@@ -10843,7 +10843,7 @@ function bpInformePDF(){
     head:[['','Perfil','Compradores','Género','Vive en','Ticket','Canal','Proyecto','Decide en']],
     body: L.personas.length ? L.personas.map(q=>[
       q.letra, T(q.titulo)+'\n'+T(q.grupo), fN(q.n)+'\n'+Math.round(q.p*100)+'%',
-      q.gen?T(q.gen.k)+' '+Math.round(q.gen.p*100)+'%':'-', T(q.dist.join(', '))||'-',
+      q.gen?(q.gen.k==='Mixto'?'Mixto (empate)':T(q.gen.k)+' '+Math.round(q.gen.p*100)+'%'):'-', T(q.dist.join(', '))||'-',
       q.tk?_bpMon(q.tk)+(q.ar?'\n'+Math.round(q.ar)+' m²':''):'-',
       q.canal?T(q.canal.k)+' '+Math.round(q.canal.p*100)+'%':'-', q.proj?T(q.proj.k)+' '+Math.round(q.proj.p*100)+'%':'-',
       q.dias!=null?Math.round(q.dias)+' d':'-']) : [['','Sin grupos suficientes','','','','','','','']],

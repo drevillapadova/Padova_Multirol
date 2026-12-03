@@ -300,7 +300,7 @@ COLS_VENTAS = [
     'Fecha_Registro_Sistema','FechaProspecto',
     'Estado','EstadoOC','NombresTitular','NroDocumentoTitular',
     'Genero','RangoEdad','Distrito_Procedencia',
-    'ComoSeEntero','FormaContacto','NivelInteres','PerfilCrediticio',
+    'ComoSeEntero','FormaContacto','NivelInteres','PerfilCrediticio','MotivoCompra',
     'TipoFinanciamiento','EntidadFinanciamiento',
     'Vendedor','Puesto','Proyecto','Etapa',
     'T/M','TipoInmueble','Modelo','NroInmueble','NroPiso',
