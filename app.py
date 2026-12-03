@@ -116,7 +116,7 @@ def login():
             recientes.append(ahora)
             _login_intentos[ip] = recientes
             error = "Usuario o contraseña incorrectos."
-    return render_template("login.html", error=error)
+    return render_template("login.html", error=error, usuario=(request.form.get("usuario") or "").strip()[:60])
 
 @app.route("/logout")
 def logout():
