@@ -29,6 +29,50 @@ html,body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkM
 .brand-mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#3b82f6,#2563eb);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
 .brand-name{font-weight:700;color:#111827;font-size:14px;letter-spacing:-0.01em}
 .brand-sub{font-size:10px;color:#9ca3af;letter-spacing:0.08em;text-transform:uppercase;margin-top:1px}
+/* ═══ Calculadora de comisiones (Crezco) ═══ */
+#panel-crezco .mk-kpis.com-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){ #panel-crezco .mk-kpis.com-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.com-filtros{margin-bottom:14px}
+.com-par{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);font-weight:600}
+.com-par input{width:62px;padding:5px 7px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 12.5px 'Plus Jakarta Sans',sans-serif;text-align:right}
+.com-par b{font-weight:700;color:var(--ink-3)}
+.com-calc{margin-bottom:16px}
+.com-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-bottom:16px;align-items:stretch}
+@media (max-width:1100px){ .com-top{grid-template-columns:1fr}}
+#panel-crezco .com-top .mk-kpis.com-kpis{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+#panel-crezco .com-top .mk-kpi .k-v{font-size:24px}
+.com-top .com-calc{margin:0;display:flex;flex-direction:column}
+.com-calc-in{padding:0 18px 10px!important;display:flex;flex-direction:column!important;align-items:stretch!important;gap:6px!important}
+.com-calc-in input{width:100%!important}
+.com-ref{padding:0!important;min-height:16px}
+.com-calc-out{display:flex!important;flex-direction:column;gap:0!important;padding:0 18px 16px!important}
+.com-calc-out .com-l{flex-direction:row;justify-content:space-between;align-items:center;border:none;border-bottom:1px solid var(--line-2);border-radius:0;background:none;padding:7px 2px}
+.com-calc-out .com-l b{font-size:14px}
+.com-calc-out .com-l.tot{margin-top:8px;border:1px solid color-mix(in srgb,var(--mk-ok,#16a34a) 40%,var(--line));border-radius:10px;padding:10px 12px}
+.com-calc-out .com-l.tot b{font-size:19px}
+.com-par.ro b{color:var(--ink);font-weight:800}
+tr.com-sel td{background:color-mix(in srgb,var(--brand) 12%,var(--panel))!important;font-weight:600}
+
+.com-calc-in{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;padding:0 18px 12px}
+.com-calc-in label{display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+.com-calc-in input{width:200px;padding:9px 11px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:700 16px 'Plus Jakarta Sans',sans-serif}
+.com-ref{font-size:12px;color:var(--ink-3);padding-bottom:9px}
+.com-calc-out{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:0 18px 18px}
+@media (max-width:900px){ .com-calc-out{grid-template-columns:1fr 1fr}}
+.com-l{background:var(--mk-inset,var(--bg));border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.com-l span{font-size:10.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.com-l b{font-size:16px;color:var(--ink)}
+.com-l.tot{background:color-mix(in srgb,var(--mk-ok,#16a34a) 10%,var(--panel));border-color:color-mix(in srgb,var(--mk-ok,#16a34a) 40%,var(--line))}
+.com-l.tot b{color:var(--mk-ok,#16a34a);font-size:18px}
+.com-vacio{grid-column:1/-1;color:var(--ink-4);font-size:12.5px;padding:6px 0}
+.com-tbl td{text-align:center;white-space:nowrap}
+.com-row{cursor:pointer}
+.com-row:hover td{background:var(--brand-soft)}
+.com-tbl tfoot td{font-weight:700;border-top:2px solid var(--line);text-align:center}
+.com-scroll{max-height:520px;overflow:auto;padding-bottom:0!important;margin-bottom:14px}
+.com-scroll thead th{position:sticky;top:0;z-index:2;background:var(--panel);box-shadow:inset 0 -1px 0 var(--line)}
+.com-scroll tfoot td{position:sticky;bottom:0;z-index:2;background:var(--mk-inset,#f4f7fb);border-top:2px solid var(--line);box-shadow:0 -6px 10px -8px rgba(15,23,42,.25);padding-top:10px;padding-bottom:10px}
+tr.com-anul td{opacity:.5;text-decoration:line-through}
 /* ═══ Crezco (aliado comercial) ═══ */
 #panel-crezco .mk-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:1180px){ #panel-crezco .mk-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -54,7 +98,7 @@ html,body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkM
 .crz-fs .n{text-align:right;font-size:20px;font-weight:800;color:var(--ink)}
 .crz-step{margin-left:162px;font-size:11.5px;color:var(--ink-4);display:flex;align-items:center;gap:6px}
 .crz-step b{color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:1px 8px;font-size:11px}
-.crz-ch{position:relative;height:260px;padding:4px 16px 16px}
+.crz-ch{position:relative;flex:1 1 auto;min-height:260px;padding:4px 16px 16px}
 .crz-up{margin:0 20px 16px;padding:14px;border:1.5px dashed var(--line);border-radius:12px;background:var(--mk-inset);display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
 .crz-up label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 .crz-up input{font:500 12.5px 'Plus Jakarta Sans',sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
@@ -2247,6 +2291,10 @@ const _meApiOk = path => !window.ME || !window.ME.apis || window.ME.apis.include
       <button type="button" class="mk-x" title="Limpiar fechas" onclick="crzPeriodo(0)">✕</button>
     </div>
     <span class="mk-lbl" id="crz-mod-lbl" style="display:none" title="Aplica a convocados, visitas y eventos">Modalidad</span><div id="crz-mod"></div>
+  </div>
+  <div class="tab-bar" id="crz-tab-bar">
+    <button class="tab-btn active" onclick="crzSetTab('comunidad',this)">Comunidad</button>
+    <button class="tab-btn" onclick="crzSetTab('calc',this)">Calculadora de comisiones</button>
   </div>
   <div id="crz-content"><div class="loading">Cargando...</div></div>
 </div>
@@ -10885,7 +10933,7 @@ function renderBuyerPersona(){
     return `<tr><td class="bp-c" onclick="bpVer('mot','${_bpEnc(m)}')"><b>${m}</b><span class="bp-mini"><b style="width:${(n/Math.max(...cMot.map(x=>x[1]))*100).toFixed(1)}%;background:${m==='Inversión'?'#d97706':m==='Vivienda'?'#16a34a':'#94a3b8'}"></b></span></td><td>${fN(n)}</td><td>${_bpPct(n,nMot)}</td><td>${fxM(_bpTop(a,r=>r._dorm))}</td><td>${_bpMon(_aseMediana(a.map(r=>r._tk).filter(Boolean)))}</td><td>${ar?Math.round(ar)+' m²':'—'}</td><td>${fxM(_bpTop(a,r=>r._fin))}</td><td>${_bpPct(nb,n)}</td><td>${fxM(_bpTop(a,r=>r._dist))}</td><td>${fxM(_bpTop(a,r=>r._canal))}</td></tr>`;
   }).join('');
   const cardMot = nMot ? `<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>¿Para qué compran?</h3><p>Motivo de compra registrado en la venta: vivienda propia o inversión${N-nMot?' · '+(N-nMot)+' sin dato':''}</p></div>
-      <button type="button" class="mk-link" onclick="_exportarTablaExcel('#bp-tbl-mot','BuyerPersona_Motivo','Buyer Persona · Motivo de compra',document.getElementById('bp-sub').textContent)">↓ Excel</button></div>
+      <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#bp-tbl-mot','BuyerPersona_Motivo','Buyer Persona · Motivo de compra',document.getElementById('bp-sub').textContent)">↓ Excel</button></div>
     <div class="mk-tbl-wrap"><table class="mk-tbl bp-tbl" id="bp-tbl-mot"><thead><tr><th>Motivo</th><th>Compradores</th><th>%</th><th>Tipología top</th><th>Ticket mediano</th><th>Área prom.</th><th>Financiamiento top</th><th>Usa bono</th><th>Distrito top</th><th>Canal top</th></tr></thead><tbody>${filasMot}</tbody></table></div></div>` : '';
 
   const cardQuien=`<div class="mk-card"><div class="mk-card-hd"><div><h3>¿Quiénes son?</h3><p>Género y rango de edad del titular</p></div></div>
@@ -10917,7 +10965,7 @@ function renderBuyerPersona(){
   const lblG=esProv?'Provincia':'Distrito';
   const cardDonde=`<div class="mk-card bp-geo"><div class="mk-card-hd"><div><h3>¿Dónde viven?</h3><p>${lblG} de procedencia · compradores vs. visitantes de sala${visMin?' · *cierre con ventas desde '+_fmtFechaBP(visMin):''}</p></div>
       <div style="display:flex;align-items:center;gap:12px"><div class="mk-seg"><button type="button" class="${esProv?'':'on'}" onclick="bpGeo('dist')">Distritos</button><button type="button" class="${esProv?'on':''}" onclick="bpGeo('prov')">Provincias</button></div>
-      <button type="button" class="mk-link" onclick="_exportarTablaExcel('#bp-tbl-dist','BuyerPersona_${esProv?'Provincias':'Distritos'}','Buyer Persona · ${esProv?'Provincias':'Distritos'} de procedencia',document.getElementById('bp-sub').textContent)">↓ Excel</button></div></div>
+      <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#bp-tbl-dist','BuyerPersona_${esProv?'Provincias':'Distritos'}','Buyer Persona · ${esProv?'Provincias':'Distritos'} de procedencia',document.getElementById('bp-sub').textContent)">↓ Excel</button></div></div>
     <div class="mk-tbl-wrap bp-geo-wrap"><table class="mk-tbl bp-tbl" id="bp-tbl-dist"><thead><tr><th>${lblG}</th><th>Compradores</th><th>% total</th><th>Visitantes</th><th title="Compradores desde la primera visita registrada ÷ visitantes únicos">Cierre*</th></tr></thead><tbody>${filasDist}</tbody></table></div></div>`;
 
   // ── ¿Cómo pagan? ──
@@ -10984,7 +11032,7 @@ function renderBuyerPersona(){
     return `<tr><td><b>${_flEsc(_flProjShort(p))}</b></td><td>${a.length}</td><td>${ng?Math.round(nm/ng*100)+'%':'—'}</td><td>${(()=>{const nm2=a.filter(r=>r._mot).length;return nm2?Math.round(a.filter(r=>r._mot==='Inversión').length/nm2*100)+'%':'—';})()}</td><td>${fx(_bpTop(a,r=>r._dist))}</td><td>${fx(_bpTop(a,r=>r._dorm))}</td><td>${fx(_bpTop(a,r=>r._fin))}</td><td>${fx(_bpTop(a,r=>r._canal))}</td><td>${_bpMon(_aseMediana(a.map(r=>r._tk).filter(Boolean)))}</td><td>${(()=>{const x=_bpAvg(a.map(r=>r._area).filter(Boolean));return x?Math.round(x)+' m²':'—';})()}</td><td>${dm!=null?Math.round(dm)+' días':'—'}</td></tr>`;
   }).join('');
   const cardProj=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Perfil por proyecto</h3><p>Rasgo más frecuente de cada proyecto y su peso</p></div>
-      <button type="button" class="mk-link" onclick="_exportarTablaExcel('#bp-tbl-proj','BuyerPersona_Proyectos','Buyer Persona · Perfil por proyecto',document.getElementById('bp-sub').textContent)">↓ Excel</button></div>
+      <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#bp-tbl-proj','BuyerPersona_Proyectos','Buyer Persona · Perfil por proyecto',document.getElementById('bp-sub').textContent)">↓ Excel</button></div>
     <div class="mk-tbl-wrap"><table class="mk-tbl bp-tbl" id="bp-tbl-proj" style="min-width:1040px"><thead><tr><th>Proyecto</th><th>Compradores</th><th>% Mujeres</th><th>% Inversión</th><th>Distrito top</th><th>Tipología top</th><th>Financiamiento top</th><th>Canal top</th><th>Ticket mediano</th><th>Área prom.</th><th>Decide en</th></tr></thead><tbody>${filasProj}</tbody></table></div></div>`;
 
   window._bpLast = {N, tMot, nMot, nInv, nViv, tGen, tDist, tDorm, tFin, tCanal, tEdad, tkMed, tkProm:_bpAvg(tks), tkDorm, areaDorm, areaProm, nBono, diasMed, minN, personas:_perPDF, ins:ins.slice(), visM, visMin, edadOk:!!(tEdad&&tEdad.tot>=Math.max(10,N*.4))};
@@ -11249,6 +11297,167 @@ function bpInformePDF(){
 }
 function _fmtFechaBP(iso){ const [y,m,d]=String(iso).split('-'); return d+'/'+m+'/'+y; }
 
+// ══════════════════════════════════════════════════════════════════════════
+// CALCULADORA DE COMISIONES · pestaña de la sección Crezco (Helio y Orué)
+// ══════════════════════════════════════════════════════════════════════════
+// Comisión = 1.5 % del precio de venta SIN IGV + el IGV de la comisión:
+//   precio sin IGV = precio ÷ (1 + IGV venta)   (9 %: el 18 % va solo sobre la
+//                    mitad del precio de un inmueble, la otra mitad es terreno)
+//   comisión       = precio sin IGV × 1.5 %
+//   total a pagar  = comisión × (1 + 18 %)
+// Solo depas DISPONIBLES (no bloqueados). Llegan desde /api/crezco (campo
+// disponibles), así la ven también los usuarios de Crezco y Cobranza.
+const COM_PROYS = ['HELIO - SANTA BEATRIZ','DOMINGO ORUE'];
+const COM_LBL = {'HELIO - SANTA BEATRIZ':'Helio','DOMINGO ORUE':'Orué'};
+const COM_DEF = {pct:1.5, igvVenta:9, igvCom:18, dscto:7};
+let _crzTab = 'comunidad';
+let _comProy = '', _comDorm = 0, _comBusq = '', _comSort = {k:'total', dir:'desc'}, _comCalc = null;
+let _comP = (()=>{ try{ return Object.assign({}, COM_DEF, JSON.parse(localStorage.getItem('comParams')||'{}')); }catch(e){ return Object.assign({}, COM_DEF); } })();
+function _comGuardarP(){ try{ localStorage.setItem('comParams', JSON.stringify(_comP)); }catch(e){} }
+
+function crzSetTab(t, el){
+  _crzTab = t;
+  document.querySelectorAll('#crz-tab-bar .tab-btn').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  // los filtros de período y modalidad son de la comunidad, no de la calculadora
+  const f = document.querySelector('#panel-crezco .mk-filtros'); if(f) f.style.display = t==='calc' ? 'none' : '';
+  _crzPintar();
+}
+
+// Desglose de la comisión de un precio de venta (con IGV)
+function _comCalcular(precio){
+  const sin = precio/(1+(+_comP.igvVenta||0)/100);
+  const base = sin*(+_comP.pct||0)/100;
+  const igv = base*(+_comP.igvCom||0)/100;
+  return {precio, sin, base, igv, total:base+igv};
+}
+const _comS = v => 'S/ '+Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const _comS0 = v => 'S/ '+fN(Math.round(v||0));
+function comSetP(k, v){
+  const n = parseFloat(String(v).replace(',','.'));
+  if(!isNaN(n) && n>=0){ _comP[k]=n; _comGuardarP(); }
+  if(_comCalc&&_comCalc.key) _comCalc=null;   // el depa elegido se recalcula con los nuevos %
+  _crzPintar();
+}
+function comSetProy(p){ _comProy = p; if(_comCalc&&_comCalc.key) _comCalc=null; _crzPintar(); }
+
+function _comUnidades(){
+  return ((_crz&&_crz.disponibles)||[]).filter(u=>!_comProy || u.proyecto===_comProy).map(u=>{
+    const precio = (+u.lista||0)*(1-(+_comP.dscto||0)/100);
+    return Object.assign({}, u, {proy:u.proyecto, edif:u.edificio, nro:u.depa, piso:+u.piso||0}, _comCalcular(precio));
+  });
+}
+const COM_COLS = [
+  {k:'proy', h:'Proyecto', f:u=>COM_LBL[u.proy]||u.proy, v:u=>u.proy},
+  {k:'edif', h:'Torre', f:u=>u.edif||'—', v:u=>u.edif},
+  {k:'nro', h:'Depa', f:u=>`<b>${_escapeHtml(u.nro)}</b>`, v:u=>+u.nro||0},
+  {k:'piso', h:'Piso', f:u=>u.piso||'—', v:u=>u.piso},
+  {k:'modelo', h:'Modelo', f:u=>_escapeHtml(u.modelo||'—'), v:u=>u.modelo},
+  {k:'dorm', h:'Dorm.', f:u=>u.dorm||'—', v:u=>u.dorm},
+  {k:'m2', h:'m²', f:u=>u.m2?(+u.m2).toFixed(1):'—', v:u=>+u.m2||0},
+  {k:'lista', h:'Precio lista', f:u=>_comS0(u.lista), v:u=>u.lista},
+  {k:'precio', h:'Precio venta', f:u=>_comS0(u.precio), v:u=>u.precio},
+  {k:'sin', h:'Precio sin IGV', f:u=>_comS0(u.sin), v:u=>u.sin},
+  {k:'base', h:'Comisión', f:u=>_comS(u.base), v:u=>u.base},
+  {k:'igv', h:'IGV comisión', f:u=>_comS(u.igv), v:u=>u.igv},
+  {k:'total', h:'Total a pagar', f:u=>`<b style="color:var(--mk-ok)">${_comS(u.total)}</b>`, v:u=>u.total},
+];
+function comOrdenar(k){ if(_comSort.k===k) _comSort.dir=_comSort.dir==='asc'?'desc':'asc'; else _comSort={k, dir:['lista','precio','sin','base','igv','total','m2'].includes(k)?'desc':'asc'}; _crzPintar(); }
+// Solo el administrador cambia los porcentajes y el descuento; Crezco (y los demás) solo ve.
+const _comPuedeEditar = () => !window.ME || !window.ME.auth || window.ME.rol==='admin';
+function comSetDorm(d){ _comDorm = d; if(_comCalc&&_comCalc.key) _comCalc=null; _crzPintar(); }
+const _comKey = u => u.proy+'|'+u.edif+'|'+u.nro;
+
+function _comSimulador(el){
+  const edita = _comPuedeEditar();
+  if(!edita) _comP = Object.assign({}, COM_DEF);   // sin edición: siempre los valores oficiales
+  const segBtn = (k,l,act,fn) => `<button type="button" class="${act?'on':''}" onclick="${fn}">${l}</button>`;
+  const seg = `<span class="mk-lbl">Proyecto</span><div class="mk-seg">${[['','Ambos'],...COM_PROYS.map(p=>[p,COM_LBL[p]])].map(([k,l])=>segBtn(k,l,_comProy===k,`comSetProy('${k}')`)).join('')}</div>`;
+  const todas = _comUnidades();
+  const dorms = [...new Set(todas.map(u=>u.dorm).filter(Boolean))].sort();
+  if(_comDorm && !dorms.includes(_comDorm)) _comDorm = 0;
+  const segD = `<span class="mk-lbl">Dormitorios</span><div class="mk-seg">${[[0,'Todos'],...dorms.map(d=>[d,d+'D'])].map(([k,l])=>segBtn(k,l,_comDorm===k,`comSetDorm(${k})`)).join('')}</div>`;
+  const inp = (k,lbl,ayuda) => edita
+    ? `<label class="com-par" title="${ayuda}"><span>${lbl}</span><input type="number" step="0.1" min="0" value="${_comP[k]}" onchange="comSetP('${k}',this.value)"><b>%</b></label>`
+    : `<span class="com-par ro" title="${ayuda}"><span>${lbl}</span><b>${_comP[k]}%</b></span>`;
+  const filtros = `<div class="mk-filtros com-filtros">${seg}${segD}<span class="mk-lbl" style="margin-left:8px">Cálculo</span>`
+    + inp('pct','Comisión','Porcentaje de comisión sobre el precio sin IGV')
+    + inp('igvVenta','IGV de la venta','IGV efectivo de la primera venta de un inmueble (18 % sobre la mitad del precio = 9 %)')
+    + inp('igvCom','IGV de la comisión','IGV de la factura de comisión (servicio)')
+    + inp('dscto','Descuento sobre lista','Descuento que se resta al precio de lista de Evolta para simular el precio de venta')
+    + (edita ? `<button type="button" class="mk-x" title="Volver a los valores por defecto" onclick="_comP=Object.assign({},COM_DEF);_comGuardarP();_crzPintar()">↺</button>` : '')
+    + `</div>`;
+  let us = todas.filter(u=>!_comDorm || u.dorm===_comDorm);
+  const total = us.length, q = normStr(_comBusq||'');
+  if(q) us = us.filter(u=>normStr([COM_LBL[u.proy],u.edif,u.nro,u.modelo,u.dorm+'d'].join(' ')).includes(q));
+  const c0 = COM_COLS.find(x=>x.k===(_comSort.k||'total'));
+  us.sort((a,b)=>{const x=c0.v(a),y=c0.v(b); const r=(typeof x==='number'&&typeof y==='number')?x-y:String(x).localeCompare(String(y),undefined,{numeric:true}); return (_comSort.dir==='asc'?r:-r) || (+a.nro)-(+b.nro);});
+  const sum = k => us.reduce((t,u)=>t+u[k],0);
+  // Calculadora: arranca con el depa de arriba de la tabla (la mayor comisión) para que no salga vacía
+  if(!_comCalc && us.length) _comCalc = _comRefDe(us[0]);
+  const c = _comCalc && _comCalc.precio ? _comCalcular(_comCalc.precio) : null;
+  const calc = `<div class="mk-card com-calc">
+      <div class="mk-card-hd"><div><h3>Calculadora rápida</h3><p>Escribe un precio de venta (con IGV) o haz clic en un depa de la tabla</p></div></div>
+      <div class="com-calc-in">
+        <input type="number" min="0" step="100" id="com-precio" value="${c?Math.round(c.precio):''}" placeholder="Precio de venta, ej. 300000" oninput="_comCalc={precio:+this.value||0, ref:'Precio escrito a mano', key:''};_comPintarCalc();_comMarcar()">
+        <div class="com-ref" id="com-ref">${_comCalc&&_comCalc.ref?_escapeHtml(_comCalc.ref):''}</div>
+      </div>
+      <div class="com-calc-out" id="com-calc-out">${_comCalcHtml(c)}</div>
+    </div>`;
+  const kpis = `<div class="mk-kpis com-kpis">
+      <div class="mk-kpi hero"><div class="k-l">Depas disponibles</div><div class="k-v">${fN(us.length)}</div><div class="k-s">${_comProy?COM_LBL[_comProy]:'Helio y Orué'}${_comDorm?' · '+_comDorm+'D':''} · sin bloqueados${q?` · ${fN(total)} sin la búsqueda`:''}</div></div>
+      <div class="mk-kpi"><div class="k-l">Comisión promedio</div><div class="k-v">${us.length?_comS0(sum('total')/us.length):'—'}</div><div class="k-s">total a pagar por depa (con IGV)</div></div>
+      <div class="mk-kpi"><div class="k-l">Rango</div><div class="k-v">${us.length?_comS0(Math.min(...us.map(u=>u.total)))+' – '+_comS0(Math.max(...us.map(u=>u.total))):'—'}</div><div class="k-s">comisión más baja y más alta</div></div>
+      <div class="mk-kpi"><div class="k-l">Si se vendiera todo</div><div class="k-v">${_comS0(sum('total'))}</div><div class="k-s">comisión total de lo filtrado</div></div>
+    </div>`;
+  const ordAct = _comSort.k||'total';
+  const head = COM_COLS.map(col=>`<th onclick="comOrdenar('${col.k}')" style="cursor:pointer;user-select:none">${col.h}${ordAct===col.k?(_comSort.dir==='asc'?' ↑':' ↓'):''}</th>`).join('');
+  window._comUs = us;
+  const sel = _comCalc && _comCalc.key;
+  const filas = us.map((u,i)=>`<tr class="com-row${sel===_comKey(u)?' com-sel':''}" data-k="${_escapeHtml(_comKey(u))}" onclick="comElegir(${i})" title="Calcular este depa">${COM_COLS.map(col=>`<td>${col.f(u)}</td>`).join('')}</tr>`).join('');
+  el.innerHTML = filtros + `<div class="com-top">${kpis}${calc}</div>` + `<div class="mk-card" style="margin-bottom:16px">
+      <div class="mk-card-hd"><div><h3>Depas disponibles</h3><p>Ordenados por comisión, de mayor a menor · precio de venta = lista de Evolta − ${_comP.dscto}% · clic en un depa para calcularlo · clic en una cabecera para ordenar</p></div>
+        <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#com-tbl','Crezco_Calculadora_Comisiones','Crezco · Calculadora de comisiones',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
+      <div style="padding:0 18px 10px"><input type="text" class="sp-search" placeholder="Buscar depa, torre, modelo..." value="${_escapeHtml(_comBusq)}" oninput="_comBusq=this.value;_comPintarTabla()"></div>
+      <div class="mk-tbl-wrap com-scroll"><table class="mk-tbl lines com-tbl" id="com-tbl"><thead><tr>${head}</tr></thead><tbody>${filas||`<tr><td colspan="${COM_COLS.length}" class="mk-empty">Sin depas disponibles con estos filtros</td></tr>`}</tbody>
+        <tfoot><tr><td colspan="7"><b>Total · ${fN(us.length)} depas</b></td><td>${_comS0(sum('lista'))}</td><td>${_comS0(sum('precio'))}</td><td>${_comS0(sum('sin'))}</td><td>${_comS0(sum('base'))}</td><td>${_comS0(sum('igv'))}</td><td><b>${_comS0(sum('total'))}</b></td></tr></tfoot></table></div>
+    </div>`;
+}
+// Al escribir en el buscador se repinta sin perder el foco
+function _comPintarTabla(){
+  const el=document.getElementById('crz-content'); if(!el) return;
+  const pos=document.activeElement&&document.activeElement.classList.contains('sp-search')?document.activeElement.selectionStart:null;
+  _comSimulador(el);
+  if(pos!=null){ const i=el.querySelector('.sp-search'); if(i){ i.focus(); i.setSelectionRange(pos,pos); } }
+}
+function _comCalcHtml(c){
+  if(!c) return `<div class="com-vacio">Escribe un precio o elige un depa</div>`;
+  const fila = (l,v,x='') => `<div class="com-l${x}"><span>${l}</span><b>${v}</b></div>`;
+  return fila('Precio de venta (con IGV)', _comS(c.precio))
+    + fila(`Precio sin IGV (÷ ${(1+_comP.igvVenta/100).toFixed(2)})`, _comS(c.sin))
+    + fila(`Comisión ${_comP.pct}%`, _comS(c.base))
+    + fila(`+ IGV de la comisión (${_comP.igvCom}%)`, _comS(c.igv))
+    + fila('Total a pagar a Crezco', _comS(c.total), ' tot');
+}
+function _comPintarCalc(){
+  const out=document.getElementById('com-calc-out'); if(out) out.innerHTML=_comCalcHtml(_comCalc&&_comCalc.precio?_comCalcular(_comCalc.precio):null);
+  const ref=document.getElementById('com-ref'); if(ref) ref.textContent=_comCalc&&_comCalc.ref||'';
+}
+// Marca en la tabla la fila del depa que está en la calculadora
+function _comMarcar(){
+  const k=_comCalc&&_comCalc.key;
+  document.querySelectorAll('#com-tbl tr.com-row').forEach(tr=>tr.classList.toggle('com-sel', !!k && tr.dataset.k===k));
+}
+const _comRefDe = u => ({precio:Math.round(u.precio), key:_comKey(u),
+  ref:`${COM_LBL[u.proy]} · Torre ${u.edif||'—'} · Depa ${u.nro} · ${u.modelo} · ${u.dorm}D · ${(+u.m2).toFixed(1)} m² · lista ${_comS0(u.lista)} − ${_comP.dscto}%`});
+function comElegir(i){
+  const u=(window._comUs||[])[i]; if(!u) return;
+  _comCalc=_comRefDe(u);
+  const inp=document.getElementById('com-precio'); if(inp) inp.value=_comCalc.precio;
+  _comPintarCalc(); _comMarcar();
+  document.querySelector('.com-calc')?.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // CREZCO · aliado comercial (comunidad, eventos y comisiones)
 // Los datos llegan ya filtrados desde /api/crezco (solo ComoSeEntero = INVERSIFICA).
@@ -11293,6 +11502,7 @@ async function renderCrezco(forzar){
 
 function _crzPintar(){
   const wrap=document.getElementById('crz-content'); const C=_crz; if(!wrap||!C) return;
+  if(_crzTab==='calc'){ document.getElementById('crz-sub').textContent=`Calculadora de comisiones · depas disponibles de Helio y Orué · actualizado ${C.updated_at||'—'}`; return _comSimulador(wrap); }
   const R=_crzRango();
   const P=C.personas||[];
   const enR=f=>!R.on || R.en(f);
@@ -11382,7 +11592,7 @@ function _crzPintar(){
       <div class="msg" id="crz-up-msg">Cada Excel con columnas de nombre y celular. Puedes subir los invitados ahora y los asistentes después.</div>
     </form>`:'';
   const cardEv=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Eventos</h3><p>Invitados por Crezco vs. los que llegaron${_crzMod?' · solo '+_crzMod.toLowerCase():''} · ${asi?`${fN(asi)} de ${fN(inv)} invitados asistieron (${_crzPct(asi,inv)})`:`${fN(inv)} invitados en ${ev.length} evento${ev.length===1?'':'s'} · falta subir quiénes asistieron`}</p></div>
-      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${ev.length?`<button type="button" class="mk-link" onclick="_exportarTablaExcel('#crz-tbl-ev','Crezco_Eventos','Crezco · Eventos',document.getElementById('crz-sub').textContent)">↓ Excel</button>`:''}${puedeEv?`<button type="button" class="mk-btn pri" style="min-height:32px" onclick="crzEvNuevo()">+ Subir evento</button>`:''}</div></div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${ev.length?`<button type="button" class="mk-btn" onclick="_exportarTablaExcel('#crz-tbl-ev','Crezco_Eventos','Crezco · Eventos',document.getElementById('crz-sub').textContent)">↓ Excel</button>`:''}${puedeEv?`<button type="button" class="mk-btn pri" style="min-height:32px" onclick="crzEvNuevo()">+ Subir evento</button>`:''}</div></div>
     ${formEv}
     ${ev.length?`<div class="mk-tbl-wrap"><table class="mk-tbl crz-tbl" id="crz-tbl-ev"><thead><tr><th>Evento</th><th>Fecha</th><th>Invitados</th><th>Asistentes</th><th>% Participación</th><th>Invitados que compraron</th><th>Asistentes que compraron</th>${puedeEv?'<th></th>':''}</tr></thead><tbody>${filasEv}</tbody></table></div>`
       :`<div style="padding:10px 20px 22px;color:var(--ink-3);font-size:13px">Aún no hay eventos${R.on?' en este período':''}.${puedeEv?' Usa “+ Subir evento” para cargar el Excel de invitados y el de asistentes.':''}</div>`}
@@ -11391,20 +11601,20 @@ function _crzPintar(){
   // comisiones
   const totGen=comAct.reduce((a,c)=>a+c.comision,0);
   const tiles=`<div class="mk-tiles">
-      <div class="mk-tile"><div class="t-l">Generada (total)</div><div class="t-v">${_crzS(totGen)}</div><div class="t-s">${comAct.length} depas · ${(C.pct_comision*100).toFixed(1)}% del precio</div></div>
+      <div class="mk-tile"><div class="t-l">Generada (total)</div><div class="t-v">${_crzS(totGen)}</div><div class="t-s">${comAct.length} depas · ${(C.pct_comision*100).toFixed(1)}% del precio sin IGV + IGV</div></div>
       <div class="mk-tile"><div class="t-l">Pagada</div><div class="t-v" style="color:var(--mk-ok)">${_crzS(pag)}</div><div class="t-s">${comAct.filter(c=>c.estado==='Pagada').length} comisiones</div></div>
       <div class="mk-tile"><div class="t-l">Por pagar</div><div class="t-v" style="color:var(--mk-gold-ink)">${_crzS(pen)}</div><div class="t-s">${comAct.filter(c=>c.estado!=='Pagada').length} comisiones</div></div>
       <div class="mk-tile"><div class="t-l">A pagar este mes</div><div class="t-v">${_crzS(esteMes)}</div><div class="t-s">${_crzMesTxt(hoyYM)}</div></div>
     </div>`;
   const cardProy=`<div class="mk-card" style="flex:1 1 380px"><div class="mk-card-hd"><div><h3>Comisiones proyectadas por mes</h3><p>Según el mes de pago de cada venta (por defecto, el mes siguiente a la venta)</p></div></div><div class="crz-ch"><canvas id="crz-ch-com"></canvas></div></div>`;
-  const cardRes=`<div class="mk-card crz-res" style="flex:1 1 380px"><div class="mk-card-hd"><div><h3>Resumen de comisiones</h3><p>1.5% del precio de venta de cada departamento · Helio y Orué</p></div></div>${tiles}</div>`;
+  const cardRes=`<div class="mk-card crz-res" style="flex:1 1 380px"><div class="mk-card-hd"><div><h3>Resumen de comisiones</h3><p>1.5% del precio de venta sin IGV, más el IGV de la comisión · Helio y Orué</p></div></div>${tiles}</div>`;
   const filasCom=(C.comisiones||[]).map(c=>`<tr class="crz-row" data-id="${_flEsc(c.id)}"${puedeCom&&c.estado!=='Anulada'?` onclick="crzComEditar(this)" style="cursor:pointer" title="Clic para registrar el pago"`:''}>
       <td><b>${_flEsc(c.cliente)}</b></td><td>${_flEsc(_flProjShort(c.proyecto))}</td><td>${_flEsc(c.depa)}</td><td>${_crzF(c.fecha_venta)}</td>
       <td class="r">${_crzS(c.precio)}</td><td class="r"><b>${fFull(c.comision)}</b></td><td>${_crzMesTxt(c.mes_pago)}</td>
       <td><span class="crz-st ${c.estado}">${c.estado}</span></td><td>${c.fecha_pago?_crzF(c.fecha_pago):'—'}</td><td style="white-space:normal;max-width:170px;text-align:left">${_flEsc(c.nota||'')}</td>
     </tr>`).join('');
   const cardCom=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Detalle de comisiones</h3><p>Una por departamento vendido · si la venta se devuelve, la comisión queda anulada${puedeCom?' · <b>clic en una fila para registrar el pago</b>':''}</p></div>
-      <button type="button" class="mk-link" onclick="_exportarTablaExcel('#crz-tbl-com','Crezco_Comisiones','Crezco · Comisiones',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
+      <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#crz-tbl-com','Crezco_Comisiones','Crezco · Comisiones',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
     ${(C.comisiones||[]).length?`<div class="mk-tbl-wrap"><table class="mk-tbl crz-tbl" id="crz-tbl-com"><thead><tr><th>Cliente</th><th>Proyecto</th><th>Dpto.</th><th>Fecha venta</th><th>Precio venta</th><th>Comisión</th><th>Mes de pago</th><th>Estado</th><th>Fecha pago</th><th>Nota</th></tr></thead><tbody>${filasCom}</tbody></table></div>`
       :'<div style="padding:10px 20px 22px;color:var(--ink-3);font-size:13px">Todavía no hay ventas de la comunidad.</div>'}
   </div>`;
@@ -11419,7 +11629,7 @@ function _crzPintar(){
       <td>${p.asistio?'Asistió '+_crzF(p.asistio):p.convocado?'Invitado '+_crzF(p.convocado):'—'}</td><td>${_crzF(p.registro)}</td><td>${_flEsc(p.interes||'—')}</td><td>${_crzF(p.ultimo)}</td><td>${_flEsc(p.asesor||'—')}</td></tr>`).join('');
   const seg=`<div class="mk-seg"><button type="button" class="${!_crzEtapa?'on':''}" onclick="crzEtapa('')">Todos ${fN(P.length)}</button>${ETS.map(e=>`<button type="button" class="${_crzEtapa===e?'on':''}" onclick="crzEtapa('${e}')">${e} ${fN(cnt[e])}</button>`).join('')}</div>`;
   const cardCom2=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Tu comunidad</h3><p>Cada persona, la etapa en la que va y sus separaciones · ${fN(sepN)} separaciones: ${fN(vigN)} vigentes, ${fN(venN)} vendidas, ${fN(caiN)} caídas</p></div>
-      <button type="button" class="mk-link" onclick="_exportarTablaExcel('#crz-tbl-per','Crezco_Comunidad','Crezco · Comunidad',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
+      <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#crz-tbl-per','Crezco_Comunidad','Crezco · Comunidad',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
     <div class="crz-tools">${seg}<input type="search" placeholder="Buscar nombre, celular o DNI" value="${_flEsc(_crzQ)}" oninput="crzBuscar(this.value)" id="crz-q"></div>
     <div class="mk-tbl-wrap crz-wrap-scroll"><table class="mk-tbl crz-tbl" id="crz-tbl-per"><thead><tr><th>Nombre</th><th style="display:none">Celular</th><th style="display:none">Proyecto</th><th>Etapa</th><th>Depa separado</th><th>Evento</th><th>Registro Evolta</th><th>Interés</th><th>Último contacto</th><th>Asesor</th></tr></thead><tbody>${filasP||'<tr><td colspan="10" style="text-align:center;color:var(--ink-4);padding:18px">Sin resultados</td></tr>'}</tbody></table></div>
   </div>`;

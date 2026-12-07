@@ -3,7 +3,11 @@ Sección Crezco (aliado comercial): su comunidad, eventos y comisiones.
 
 Crezco aparece en Evolta como ComoSeEntero = INVERSIFICA. Sus clientes solo
 compran Invest Living (Helio y Orué) y se les paga una comisión del 1.5% del
-precio de venta de cada departamento.
+precio de venta SIN IGV de cada departamento, más el IGV de la comisión:
+    precio sin IGV = precio de venta ÷ (1 + IGV_VENTA)      (9 %: el 18 % se
+                     aplica solo a la mitad del precio, la otra es terreno)
+    comisión       = precio sin IGV × 1.5 %
+    total a pagar  = comisión × (1 + IGV_COMISION)          (18 %: es un servicio)
 
 Lo que se edita desde el dashboard (eventos subidos en Excel y el seguimiento
 de pagos de comisiones que registra Cobranza) se guarda en un JSON. En Railway
@@ -27,6 +31,16 @@ LIMA = pytz.timezone("America/Lima")
 CANAL = "INVERSIFICA"
 PROYECTOS = ("HELIO - SANTA BEATRIZ", "DOMINGO ORUE")
 PCT_COMISION = 0.015
+IGV_VENTA = 0.09       # IGV efectivo de la primera venta de un inmueble
+IGV_COMISION = 0.18    # IGV de la comisión (servicio)
+
+
+def calc_comision(precio):
+    """(precio sin IGV, comisión, IGV de la comisión, total a pagar)."""
+    sin_igv = precio / (1 + IGV_VENTA)
+    base = sin_igv * PCT_COMISION
+    igv = base * IGV_COMISION
+    return sin_igv, base, igv, base + igv
 
 _base_dir = os.path.dirname(os.getenv("PRICING_CONFIG_PATH") or "") or \
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -413,13 +427,17 @@ def armar(cache):
         cid = f"{_txt(r.get('CorrelativoOC'))}|{_txt(r.get('NroInmueble'))}"
         fv = _fecha(r.get("FechaVenta"))
         precio = _num(r.get("PrecioVentaSoles"))
+        sin_igv, base, igv, total = calc_comision(precio)
         seg = guardado["comisiones"].get(cid, {})
         estado = "Anulada" if devuelta else (seg.get("estado") or "Pendiente")
         comisiones.append({
             "id": cid, "proyecto": _txt(r.get("Proyecto")), "depa": _txt(r.get("NroInmueble")),
             "cliente": _titulo(r.get("NombresTitular")), "fecha_venta": fv,
             "estado_venta": _txt(r.get("Estado")), "precio": round(precio, 2),
-            "comision": round(precio * PCT_COMISION, 2), "estado": estado,
+            "precio_sin_igv": round(sin_igv, 2), "comision_base": round(base, 2),
+            "comision_igv": round(igv, 2),
+            "comision": round(total, 2),   # total a pagar (comisión + IGV)
+            "estado": estado,
             "mes_pago": seg.get("mes_pago") or _mes_siguiente(fv),
             "fecha_pago": seg.get("fecha_pago") or "", "nota": seg.get("nota") or "",
             "actualizado": seg.get("actualizado") or "", "por": seg.get("por") or "",
@@ -448,8 +466,29 @@ def armar(cache):
         lista.append(dict(p, etapa=etapa))
     lista.sort(key=lambda p: (p["compro"] or p["separo"] or p["asistio"] or p["convocado"] or p["registro"] or ""), reverse=True)
 
+    # Calculadora de comisiones: depas DISPONIBLES (sin bloqueados) de Helio y Orué,
+    # con lo justo para simular (sin datos de clientes).
+    disponibles = []
+    for r in cache.get("stock") or []:
+        if _txt(r.get("Proyecto")).upper() not in PROYECTOS:
+            continue
+        if "DEPARTAMENTO" not in _txt(r.get("TipoInmueble")).upper():
+            continue
+        if _sin_tildes(_txt(r.get("Estado")).upper()) != "DISPONIBLE":
+            continue
+        disponibles.append({
+            "proyecto": _txt(r.get("Proyecto")).upper(), "edificio": _txt(r.get("Edificio")),
+            "depa": re.sub(r"\.0+$", "", _txt(r.get("NroInmuebleActual"))),
+            "piso": re.sub(r"\.0+$", "", _txt(r.get("NroPiso"))), "modelo": _txt(r.get("Modelo")),
+            "dorm": int(_num(r.get("NroDormitorios"))),
+            "m2": round(_num(r.get("AreaTechada")) + 0.5 * _num(r.get("AreaLibre")), 2),
+            "lista": round(_num(r.get("PrecioLista")), 2),
+        })
+
     return {
-        "canal": CANAL, "pct_comision": PCT_COMISION, "proyectos": list(PROYECTOS),
+        "disponibles": disponibles,
+        "canal": CANAL, "pct_comision": PCT_COMISION, "igv_venta": IGV_VENTA, "igv_comision": IGV_COMISION,
+        "proyectos": list(PROYECTOS),
         "personas": lista, "eventos": eventos, "comisiones": comisiones, "separaciones": separaciones,
         "updated_at": cache.get("updated_at"),
         "almacen_persistente": bool(os.getenv("CREZCO_DATA_PATH") or os.getenv("PRICING_CONFIG_PATH")),
