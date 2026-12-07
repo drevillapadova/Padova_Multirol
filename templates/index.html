@@ -9635,7 +9635,13 @@ const _aseNombre=r=>{
 };
 const _aseFmtF=ms=>{if(ms==null)return '—';const d=new Date(ms);return _aseFmtDia(ms)+' '+_asePad(d.getHours())+':'+_asePad(d.getMinutes());};
 
-function _aseCalc(){
+const _aseCanal = r => _flTitleCase(String(r.ComoSeEntero||'').trim().toLowerCase()) || 'Sin canal';
+const _aseAsesorDe = r => toShort(String(r.Responsable||r.Asesor||'Sin asesor').trim())||'Sin asesor';
+let _aseAgr = 'asesor';   // tabla de Resumen: 'asesor' | 'canal'
+function aseSetAgr(v){ _aseAgr = v; if(_aseSortSt) delete _aseSortSt.resumen; renderAsesores(); }
+// modo 'asesor' (por defecto) o 'canal': cada fila es un asesor o un canal (ComoSeEntero).
+// En modo canal, o.asesor guarda el nombre del canal (es la etiqueta de la fila).
+function _aseCalc(modo){
   const dIni=document.getElementById('ase-desde')?.value||'', dFin=document.getElementById('ase-hasta')?.value||'';
   const desdeMs=dIni?Date.parse(dIni+'T00:00:00'):null, hastaMs=dFin?Date.parse(dFin+'T23:59:59'):null;
   const now=Date.now(), DIA=86400000;
@@ -9659,7 +9665,7 @@ function _aseCalc(){
   window._aseUltVisita=ultVisita;
 
   const por={};
-  const get=a=>por[a]||(por[a]={asesor:a,activos:0,toques:0,sinToque:0,noGest:0,noGestL:[],vencidas:0,atrasoSum:0,citasVenc:0,citasSinAcc:0,tr:[],tareas:[],citas:[],leads:[]});
+  const get=a=>por[a]||(por[a]={asesor:a,activos:0,toques:0,sinToque:0,noGest:0,noGestL:[],sinToqueL:[],vencidas:0,atrasoSum:0,citasVenc:0,citasSinAcc:0,tr:[],tareas:[],citas:[],leads:[]});
   (D.prospectos||[]).forEach(r=>{
     if(_aseProjs.size&&!_aseProjs.has(String(r.Proyecto||'').trim()))return;
     if(_isProperVendedor(r))return;
@@ -9667,9 +9673,10 @@ function _aseCalc(){
       const fr=_aseFechaMs(r.FechaRegistro);
       if(fr==null||(desdeMs!=null&&fr<desdeMs)||(hastaMs!=null&&fr>hastaMs))return;
     }
-    const a=toShort(String(r.Responsable||r.Asesor||'Sin asesor').trim())||'Sin asesor';
-    (window._aseTodos=window._aseTodos||new Set()).add(a);
-    if(_aseAses.size&&!_aseAses.has(a))return;
+    const aReal=toShort(String(r.Responsable||r.Asesor||'Sin asesor').trim())||'Sin asesor';
+    (window._aseTodos=window._aseTodos||new Set()).add(aReal);
+    if(_aseAses.size&&!_aseAses.has(aReal))return;
+    const a = modo==='canal' ? _aseCanal(r) : aReal;
     const o=get(a);
     o.leads.push(r);
     // T. respuesta: todos los leads del filtro (activos o no)
@@ -9682,12 +9689,12 @@ function _aseCalc(){
     // No gestionado: sub-estado NO GESTIONADO del CRM (activo y el asesor nunca lo trabajó)
     if(String(r.SubEstado||'').trim().toUpperCase()==='NO GESTIONADO'){ o.noGest++; o.noGestL.push(r); }
     const ca=parseFloat(r.Cant_Acciones);
-    if(isNaN(ca)||ca<=0)o.sinToque++; else o.toques+=ca;
+    if(isNaN(ca)||ca<=0){ o.sinToque++; o.sinToqueL.push(r); } else o.toques+=ca;
     if(String(r.Estado_Tarea||'').trim()==='Vencido'){
       const fT=_aseFechaMs(r.Fecha_TareaNueva);
       const atraso=fT!=null?Math.max(0,Math.floor((now-fT)/DIA)):null;
       o.vencidas++; if(atraso!=null)o.atrasoSum+=atraso;
-      o.tareas.push({r,asesor:a,fT,atraso,ca:isNaN(ca)?0:ca});
+      o.tareas.push({r,asesor:aReal,fT,atraso,ca:isNaN(ca)?0:ca});
     }
     const fC=_aseFechaMs(r.FechaCitado);
     if(fC!=null&&fC<now){
@@ -9696,7 +9703,7 @@ function _aseCalc(){
       const fU=_aseFechaMs(r.Fecha_UltimaAccion);
       const sinAcc=fU==null||fU<=fC;
       o.citasVenc++; if(sinAcc)o.citasSinAcc++;
-      o.citas.push({r,asesor:a,fC,fU,sinAcc,diasVenc:Math.floor((now-fC)/DIA)});
+      o.citas.push({r,asesor:aReal,fC,fU,sinAcc,diasVenc:Math.floor((now-fC)/DIA)});
     }
   });
   const arr=Object.values(por).filter(o=>o.activos||o.tr.length);
@@ -9772,13 +9779,13 @@ function aseAbrirCitas(i, soloSinAcc){
 function aseAbrirNoGest(i){
   const arr = window._aseArr||[];
   const o = i>=0 ? arr[i] : null;
-  const filas = (o ? o.noGestL : arr.flatMap(x=>x.noGestL.map(r=>Object.assign({_ase:x.asesor}, r))))
+  const filas = (o ? o.noGestL : arr.flatMap(x=>x.noGestL)).map(r=>Object.assign({_ase:_aseAsesorDe(r)}, r))
     .slice().sort((a,b)=>(_aseFechaMs(a.FechaRegistro)||0)-(_aseFechaMs(b.FechaRegistro)||0));
   const DIA=86400000, hoy=Date.now();
   const cols = [
     {label:'Cliente', get:r=>_aseNombre(r)},
     {label:'DNI', align:'center', get:r=>{const d=String(r.NroDocumento||'').trim();return (d&&d!=='nan'&&d!=='None'&&d!=='0')?d:'—';}},
-    ...(o?[]:[{label:'Asesor', align:'center', get:r=>r._ase||'—'}]),
+    ...(o&&_aseAgr!=='canal'?[]:[{label:'Asesor', align:'center', get:r=>r._ase||'—'}]),
     {label:'Proyecto', align:'center', get:r=>String(r.Proyecto||'—')},
     {label:'Canal', align:'center', get:r=>_flTitleCase(String(r.ComoSeEntero||'').trim().toLowerCase())||'—'},
     {label:'F. registro', align:'center', get:r=>_aseFmtF(_aseFechaMs(r.FechaRegistro)), sortVal:r=>_aseFechaMs(r.FechaRegistro)||0},
@@ -9789,6 +9796,53 @@ function aseAbrirNoGest(i){
   _abrirModalFunnelEtapa('Leads no gestionados'+(o?' — '+o.asesor:''),
     {label:'No gestionados', val:fN(filas.length), color:'#dc2626'},
     {label:'Más antiguo', val:filas[0]?Math.floor((hoy-(_aseFechaMs(filas[0].FechaRegistro)||hoy))/DIA)+' d':'—', color:'#F4A228'},
+    filas, cols);
+}
+
+// Contacto del lead para llamarlo: celular si el ETL lo trae; si no, el correo.
+function _aseContacto(r){
+  const ok=v=>{const t=String(v||'').trim();return (t&&t!=='nan'&&t!=='None'&&t!=='0')?t:'';};
+  const tel=ok(r.TelefonoCelular)||ok(r.Celular);
+  return tel ? tel.replace(/\.0+$/,'') : (ok(r.CorreoElectronico)||'—');
+}
+const _aseDoc = r => {const d=String(r.NroDocumento||'').trim();return (d&&d!=='nan'&&d!=='None'&&d!=='0')?d:'—';};
+// Detalle (popup) de los leads SIN TOQUE (tipo 'sin') o con TAREA VENCIDA (tipo 'venc'):
+// i = índice del asesor en window._aseArr, o -1 para todos.
+function aseAbrirLeads(i, tipo){
+  const arr = window._aseArr||[];
+  const o = i>=0 ? arr[i] : null;
+  const DIA=86400000, hoy=Date.now();
+  const esV = tipo==='venc';
+  const fuente = o ? (esV?o.tareas:o.sinToqueL.map(r=>({r,asesor:_aseAsesorDe(r)})))
+                   : arr.flatMap(x=>esV?x.tareas:x.sinToqueL.map(r=>({r,asesor:_aseAsesorDe(r)})));
+  // ComoSeEntero en la fila: el modal arma el desglose por canal con ese campo
+  const filas = fuente.map(x=>Object.assign({ComoSeEntero:x.r.ComoSeEntero}, x)).sort((a,b)=> esV ? (b.atraso??-1)-(a.atraso??-1)
+                                             : (_aseFechaMs(a.r.FechaRegistro)||0)-(_aseFechaMs(b.r.FechaRegistro)||0));
+  const cols = [
+    {label:'Cliente', get:x=>_aseNombre(x.r)},
+    {label:'DNI', align:'center', get:x=>_aseDoc(x.r)},
+    {label:'Contacto', align:'center', get:x=>_aseContacto(x.r)},
+    ...(o&&_aseAgr!=='canal'?[]:[{label:'Asesor', align:'center', get:x=>x.asesor}]),
+    {label:'Proyecto', align:'center', get:x=>String(x.r.Proyecto||'—')},
+    {label:'Canal', align:'center', get:x=>_flTitleCase(String(x.r.ComoSeEntero||'').trim().toLowerCase())||'—'},
+    {label:'F. registro', align:'center', get:x=>_aseFmtF(_aseFechaMs(x.r.FechaRegistro)), sortVal:x=>_aseFechaMs(x.r.FechaRegistro)||0},
+    ...(esV ? [
+      {label:'Tarea', align:'center', get:x=>String(x.r.Titulo_TareaNueva||'').trim()||'—'},
+      {label:'Venció', align:'center', get:x=>_aseFmtF(x.fT), sortVal:x=>x.fT??0},
+      {label:'Atraso', align:'center', get:x=>x.atraso!=null?`<span style="color:var(--mk-bad);font-weight:800">${x.atraso} d</span>`:'—', sortVal:x=>x.atraso??-1},
+      {label:'Toques', align:'center', get:x=>x.ca||0, sortVal:x=>x.ca||0},
+    ] : [
+      {label:'Días sin toque', align:'center', get:x=>{const f=_aseFechaMs(x.r.FechaRegistro);return f==null?'—':`<span style="color:var(--mk-bad);font-weight:800">${Math.floor((hoy-f)/DIA)} d</span>`;}, sortVal:x=>-(_aseFechaMs(x.r.FechaRegistro)||0)},
+      {label:'Nivel interés', align:'center', get:x=>String(x.r.NivelInteres||'').trim()||'—'},
+    ]),
+    {label:'Última acción', align:'center', get:x=>_aseFmtF(_aseFechaMs(x.r.Fecha_UltimaAccion)), sortVal:x=>_aseFechaMs(x.r.Fecha_UltimaAccion)??0},
+    {label:'Sub-estado', align:'center', get:x=>String(x.r.SubEstado||'—')},
+  ];
+  const masAnt = esV ? (filas[0]&&filas[0].atraso!=null?filas[0].atraso+' d':'—')
+                     : (filas[0]?Math.floor((hoy-(_aseFechaMs(filas[0].r.FechaRegistro)||hoy))/DIA)+' d':'—');
+  _abrirModalFunnelEtapa((esV?'Tareas vencidas':'Leads sin ningún toque')+(o?' — '+o.asesor:''),
+    {label:esV?'Tareas vencidas':'Sin toque', val:fN(filas.length), color:'#dc2626'},
+    {label:esV?'Mayor atraso':'Más antiguo', val:masAnt, color:'#F4A228'},
     filas, cols);
 }
 
@@ -9814,7 +9868,7 @@ function aseInformePDF(){
   doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(18);
   doc.text('Informe de Gestión de Asesores', M, 14);
   doc.setFont('helvetica','normal'); doc.setFontSize(10);
-  doc.text('Padova · Citas sin acción posterior y tareas vencidas', M, 22);
+  doc.text('Padova · Tareas vencidas, auditoría de leads, citas sin acción y leads a contactar', M, 22);
 
   // Filtros usados
   doc.setTextColor(...INK3); doc.setFontSize(9);
@@ -9945,6 +9999,57 @@ function aseInformePDF(){
     }));
     y = doc.lastAutoTable.finalY + 8;
   });
+
+  // 3) Leads a contactar — una tabla por asesor, para que cada uno sepa a quién llamar.
+  // Un cliente aparece una sola vez aunque esté en varias listas; se juntan los motivos.
+  // Prioridad: GRAVE vencido > tarea vencida > no gestionado / sin toque; luego más días.
+  {
+    const DIA=86400000, hoyMs=Date.now();
+    const diasDesde = f => f==null ? null : Math.floor((hoyMs-f)/DIA);
+    const porAse = new Map();
+    const add = (ase, r, motivo, prio, dias) => {
+      if(!porAse.has(ase)) porAse.set(ase, new Map());
+      const m = porAse.get(ase);
+      const x = m.get(r) || {r, motivos:[], prio:9, dias:null};
+      if(!x.motivos.includes(motivo)) x.motivos.push(motivo);
+      x.prio = Math.min(x.prio, prio);
+      if(dias!=null) x.dias = Math.max(x.dias??0, dias);
+      m.set(r, x);
+    };
+    AUD.filas.forEach(f=>f.graves.forEach(g=>add(f.asesor, g.r, 'GRAVE: '+_ASE_MOTIVO[g.motivo], 1, g.dias)));
+    arr.forEach(o=>{
+      o.tareas.forEach(t=>add(o.asesor, t.r, 'Tarea vencida', 2, t.atraso));
+      o.noGestL.forEach(r=>add(o.asesor, r, 'No gestionado', 3, diasDesde(_aseFechaMs(r.FechaRegistro))));
+      o.sinToqueL.forEach(r=>add(o.asesor, r, 'Sin toque', 3, diasDesde(_aseFechaMs(r.FechaRegistro))));
+    });
+    const grupos = [...porAse.entries()].map(([ase,m])=>({ase, filas:[...m.values()].sort((a,b)=>a.prio-b.prio||(b.dias??-1)-(a.dias??-1))}))
+      .filter(g=>g.filas.length).sort((a,b)=>b.filas.length-a.filas.length);
+    doc.addPage(); y = 20;
+    titulo('Leads a contactar - detalle por asesor', 'GRAVE vencidos, tareas vencidas, no gestionados y sin toque · un cliente por fila, con todos sus motivos', y);
+    y += 14;
+    if(!grupos.length){
+      doc.setFont('helvetica','italic'); doc.setFontSize(10); doc.setTextColor(...INK3);
+      doc.text('No hay leads pendientes de contacto con los filtros elegidos.', M, y+4);
+    }
+    grupos.forEach(({ase, filas})=>{
+      if(y > 255){ doc.addPage(); y = 20; }
+      const nG = filas.filter(x=>x.prio===1).length, nT = filas.filter(x=>x.motivos.includes('Tarea vencida')).length;
+      doc.setFillColor(233,241,254); doc.roundedRect(M,y,W-2*M,8,1.5,1.5,'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...INK); doc.text(ase, M+3, y+5.4);
+      doc.setTextColor(...ROJO); doc.text(fN(filas.length)+' leads · '+fN(nG)+' GRAVE · '+fN(nT)+' tareas vencidas', W-M-3, y+5.4, {align:'right'});
+      doc.autoTable(Object.assign({}, estiloTabla, {
+        startY: y+10,
+        head:[['Cliente','DNI','Contacto','Proyecto','Motivo','Días','Última acción']],
+        body: filas.map(x=>[_aseNombre(x.r), _aseDoc(x.r).replace('—','-'), _aseContacto(x.r).replace('—','-'), String(x.r.Proyecto||'-').replace('LOMAS DE CARABAYLLO','LOMAS').replace('HELIO - SANTA BEATRIZ','HELIO'),
+                            x.motivos.join(' · '), x.dias!=null?x.dias+' d':'-', (f=>f!=null?_aseFmtDia(f):'-')(_aseFechaMs(x.r.Fecha_UltimaAccion))]),
+        styles:Object.assign({}, estiloTabla.styles, {fontSize:7.5, cellPadding:1.6}),
+        columnStyles:{0:{halign:'left',cellWidth:36},1:{halign:'center',cellWidth:17},2:{halign:'center',cellWidth:38},3:{halign:'center',cellWidth:20},
+                      4:{halign:'left'},5:{halign:'center',cellWidth:12,textColor:ROJO,fontStyle:'bold'},6:{halign:'center',cellWidth:20}},
+        didParseCell: d => { if(d.section==='body' && d.column.index===4 && String(d.cell.raw).startsWith('GRAVE')) { d.cell.styles.textColor = ROJO; d.cell.styles.fontStyle = 'bold'; } },
+      }));
+      y = doc.lastAutoTable.finalY + 8;
+    });
+  }
 
   // Pie de página con numeración
   const n = doc.getNumberOfPages();
@@ -10216,8 +10321,8 @@ function renderAsesores(){
   const kpis=`<div class="mk-kpis ase-kpis">
     ${_aseK('Leads activos',fN(sum('activos')),'asignados a '+arr.length+' asesores',{hero:true})}
     ${_aseK('Toques totales',fN(sum('toques')),'prom. '+(sum('activos')?(sum('toques')/sum('activos')).toFixed(1):'0')+' por lead')}
-    ${_aseK('Leads sin ningún toque',fN(sum('sinToque')),(sum('activos')?(sum('sinToque')/sum('activos')*100).toFixed(0):0)+'% de los activos'+(sum('noGest')?` · <span class="mk-link" onclick="event.stopPropagation();aseAbrirNoGest(-1)">${fN(sum('noGest'))} no gestionados</span>`:''),{malo:sum('sinToque')>0})}
-    ${_aseK('Tareas vencidas',fN(sum('vencidas')),(sum('activos')?(sum('vencidas')/sum('activos')*100).toFixed(0):0)+'% de los activos',{malo:sum('vencidas')>0})}
+    ${_aseK('Leads sin ningún toque',fN(sum('sinToque')),(sum('activos')?(sum('sinToque')/sum('activos')*100).toFixed(0):0)+'% de los activos'+(sum('noGest')?` · <span class="mk-link" onclick="event.stopPropagation();aseAbrirNoGest(-1)">${fN(sum('noGest'))} no gestionados</span>`:''),{malo:sum('sinToque')>0,clic:sum('sinToque')?"aseAbrirLeads(-1,'sin')":''})}
+    ${_aseK('Tareas vencidas',fN(sum('vencidas')),(sum('activos')?(sum('vencidas')/sum('activos')*100).toFixed(0):0)+'% de los activos'+(sum('vencidas')?' · <span class="mk-link">ver detalle</span>':''),{malo:sum('vencidas')>0,clic:sum('vencidas')?"aseAbrirLeads(-1,'venc')":''})}
     ${_aseK('Citas sin seguimiento',fN(sum('citasVenc')),fN(sum('citasSinAcc'))+' sin acción posterior · <span class="mk-link">ver detalle</span>',{clic:'aseAbrirCitas(-1,false)',malo:sum('citasVenc')>0})}
     ${_aseK('T. respuesta',_aseFmtMin(_aseMediana(allTr)),'mediana · minutos hábiles')}
   </div>`;
@@ -10227,22 +10332,26 @@ function renderAsesores(){
   let body='';
   const clic = (n, i, soloSinAcc) => n ? `<span class="findet-clic" onclick="aseAbrirCitas(${i},${soloSinAcc})">${fN(n)}</span>` : fN(n);
   if(_aseTab==='resumen'){
+    const porCanal = _aseAgr==='canal';
+    const arrT = porCanal ? _aseCalc('canal').filter(o=>o.activos) : arr;
+    window._aseArr = arrT;   // los popups de la tabla usan estos índices
     const cols=[
-      {h:'Asesor', v:o=>o.asesor, f:o=>`<b>${o.asesor}</b>`},
+      {h:porCanal?'Canal':'Asesor', v:o=>o.asesor, f:o=>`<b>${o.asesor}</b>`},
       {h:'Leads activos', v:o=>o.activos, f:o=>fN(o.activos), c:'r'},
       {h:'Toques', v:o=>o.toques, f:o=>fN(o.toques), c:'r'},
       {h:'Toques/lead', v:o=>o.toquesProm, f:o=>o.toquesProm.toFixed(1), c:'r'},
-      {h:'Sin toque', v:o=>o.sinToque, f:o=>`<span style="${rojo(o.sinToque)}">${fN(o.sinToque)}</span>`, c:'r'},
-      {h:'No gestionados', v:o=>o.noGest, f:o=>o.noGest?`<span style="${rojo(o.noGest)}"><span class="findet-clic" onclick="aseAbrirNoGest(${arr.indexOf(o)})">${fN(o.noGest)}</span></span>`:'0', c:'r'},
-      {h:'Tareas vencidas', v:o=>o.vencidas, f:o=>`<span style="${rojo(o.vencidas)}">${fN(o.vencidas)}</span>`, c:'r'},
+      {h:'Sin toque', v:o=>o.sinToque, f:o=>o.sinToque?`<span style="${rojo(o.sinToque)}"><span class="findet-clic" onclick="aseAbrirLeads(${arrT.indexOf(o)},'sin')">${fN(o.sinToque)}</span></span>`:'0', c:'r'},
+      {h:'No gestionados', v:o=>o.noGest, f:o=>o.noGest?`<span style="${rojo(o.noGest)}"><span class="findet-clic" onclick="aseAbrirNoGest(${arrT.indexOf(o)})">${fN(o.noGest)}</span></span>`:'0', c:'r'},
+      {h:'Tareas vencidas', v:o=>o.vencidas, f:o=>o.vencidas?`<span style="${rojo(o.vencidas)}"><span class="findet-clic" onclick="aseAbrirLeads(${arrT.indexOf(o)},'venc')">${fN(o.vencidas)}</span></span>`:'0', c:'r'},
       {h:'% vencidas', v:o=>o.pctVenc, f:o=>o.pctVenc.toFixed(0)+'%', c:'r'},
       {h:'Atraso prom.', v:o=>o.vencidas?o.atrasoProm:null, f:o=>o.vencidas?o.atrasoProm.toFixed(0)+' d':'—', c:'r'},
-      {h:'Citas sin visita', v:o=>o.citasVenc, f:o=>`<span style="${rojo(o.citasVenc)}">${clic(o.citasVenc,arr.indexOf(o),false)}</span>`, c:'r'},
-      {h:'…sin acción posterior', v:o=>o.citasSinAcc, f:o=>`<span style="${rojo(o.citasSinAcc)}">${clic(o.citasSinAcc,arr.indexOf(o),true)}</span>`, c:'r'},
+      {h:'Citas sin visita', v:o=>o.citasVenc, f:o=>`<span style="${rojo(o.citasVenc)}">${clic(o.citasVenc,arrT.indexOf(o),false)}</span>`, c:'r'},
+      {h:'…sin acción posterior', v:o=>o.citasSinAcc, f:o=>`<span style="${rojo(o.citasSinAcc)}">${clic(o.citasSinAcc,arrT.indexOf(o),true)}</span>`, c:'r'},
       {h:'T. respuesta', v:o=>o.medTR, f:o=>_aseFmtMin(o.medTR), c:'r'},
     ];
-    body=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Desempeño por asesor</h3><p>Leads activos al día de hoy · filtros de asesor y fecha de registro arriba${filtroTxt} · clic en un número de citas para ver el detalle · clic en una cabecera para ordenar</p></div></div>
-      ${_aseTbl('resumen',cols,arr,'Sin datos')}</div>`;
+    const seg=`<div class="mk-seg" style="flex:none">${[['asesor','Por asesor'],['canal','Por canal']].map(([k,l])=>`<button type="button" class="${_aseAgr===k?'on':''}" onclick="aseSetAgr('${k}')">${l}</button>`).join('')}</div>`;
+    body=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Desempeño por ${porCanal?'canal':'asesor'}</h3><p>Leads activos al día de hoy · filtros de asesor y fecha de registro arriba${filtroTxt} · clic en un número para ver los leads · clic en una cabecera para ordenar</p></div>${seg}</div>
+      ${_aseTbl('resumen',cols,arrT,'Sin datos')}</div>`;
   } else if(_aseTab==='tareas'){
     const f=arr.flatMap(o=>o.tareas);
     const cols=[
