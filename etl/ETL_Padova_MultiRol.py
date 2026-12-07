@@ -298,7 +298,7 @@ AÑOS_ESCRITURA         = [2023, 2024, 2025, 2026]  # el reporte también tiene 
 COLS_VENTAS = [
     'CorrelativoOC','FechaVenta','FechaEntrega_Minuta','FechaDevolucion',
     'Fecha_Registro_Sistema','FechaProspecto',
-    'Estado','EstadoOC','NombresTitular','NroDocumentoTitular',
+    'Estado','EstadoOC','NombresTitular','NroDocumentoTitular','TelefonoCelular',
     'Genero','RangoEdad','Distrito_Procedencia',
     'ComoSeEntero','FormaContacto','NivelInteres','PerfilCrediticio','MotivoCompra',
     'TipoFinanciamiento','EntidadFinanciamiento',
@@ -321,7 +321,7 @@ COLS_STOCK = [
 
 COLS_PROSPECTOS = [
     'Proyecto','Etapa','TipoInmueble','Nombres','ApellidoPaterno',
-    'NroDocumento','CorreoElectronico','ComoSeEntero','FormaContacto','NivelInteres',
+    'NroDocumento','CorreoElectronico','TelefonoCelular','Celular','ComoSeEntero','FormaContacto','NivelInteres',
     'FechaRegistro','Fecha_PrimeraAccion','Cant_Acciones',
     'Estado','SubEstado','Estado_Tarea','Titulo_TareaNueva','Fecha_UltimaAccion','Fecha_TareaNueva',
     'Responsable','Responsable_Anterior','Motivo_Cerrado_Actual',
@@ -332,7 +332,7 @@ COLS_PROSPECTOS = [
 
 COLS_VISITAS = [
     'Proyecto','Etapa','TipoInmueble','NombresTitular','NroDocTitular',
-    'CorreoElectronico','Distrito_Procedencia','ComoSeEntero','FormaContacto','Vendedor',
+    'CorreoElectronico','TelefonoCelular','Celular','Distrito_Procedencia','ComoSeEntero','FormaContacto','Vendedor',
     'FechaVisita','Fecha_CitaProspecto','Fecha_RegistroProspecto','Descrip_UltimaAccion','VisitaUnicaxMesProyecto',
 ]
 

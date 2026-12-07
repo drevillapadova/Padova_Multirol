@@ -29,6 +29,75 @@ html,body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkM
 .brand-mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#3b82f6,#2563eb);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
 .brand-name{font-weight:700;color:#111827;font-size:14px;letter-spacing:-0.01em}
 .brand-sub{font-size:10px;color:#9ca3af;letter-spacing:0.08em;text-transform:uppercase;margin-top:1px}
+/* ═══ Crezco (aliado comercial) ═══ */
+#panel-crezco .mk-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1180px){ #panel-crezco .mk-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){ #panel-crezco .mk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#panel-crezco .mk-row2{align-items:stretch}
+#panel-crezco .mk-row2>.mk-card{display:flex;flex-direction:column}
+.crz-hero{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;background:linear-gradient(120deg,#1d4ed8,#2563eb 55%,#3b82f6);color:#fff;border-radius:16px;padding:20px 24px;margin-bottom:16px;position:relative;overflow:hidden}
+.crz-hero::after{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 65%)}
+.crz-hero .h-ic{width:46px;height:46px;border-radius:13px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;flex:none}
+.crz-hero .h-ic svg{width:24px;height:24px}
+.crz-hero .h-t{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.crz-hero .h-s{font-size:13px;color:#dbeafe;margin-top:2px}
+.crz-hero .h-stats{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;position:relative;z-index:1}
+.crz-hero .h-st{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:8px 14px;min-width:120px}
+.crz-hero .h-st b{display:block;font-size:20px;font-weight:800}
+.crz-hero .h-st span{font-size:11px;color:#dbeafe;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.crz-fun{padding:6px 20px 18px;display:flex;flex-direction:column;gap:6px;flex:1 1 auto;justify-content:space-around}
+.crz-fs{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:12px;align-items:center}
+.crz-fs .l b{display:block;font-size:14px;font-weight:700;color:var(--ink)}
+.crz-fs .l small{display:block;font-size:11px;color:var(--ink-4)}
+.crz-fs .bar{height:30px;border-radius:9px;background:var(--mk-track);overflow:hidden}
+.crz-fs .bar>i{display:block;height:100%;border-radius:9px;min-width:6px}
+.crz-fs .n{text-align:right;font-size:20px;font-weight:800;color:var(--ink)}
+.crz-step{margin-left:162px;font-size:11.5px;color:var(--ink-4);display:flex;align-items:center;gap:6px}
+.crz-step b{color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:1px 8px;font-size:11px}
+.crz-ch{position:relative;height:260px;padding:4px 16px 16px}
+.crz-up{margin:0 20px 16px;padding:14px;border:1.5px dashed var(--line);border-radius:12px;background:var(--mk-inset);display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.crz-up label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.crz-up input{font:500 12.5px 'Plus Jakarta Sans',sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
+.crz-up input[type=file]{padding:6px}
+.crz-up .msg{grid-column:1/-1;font-size:12px;color:var(--ink-3)}
+.crz-pct{display:flex;align-items:center;gap:8px;justify-content:center}
+.crz-pct .mk-trk{width:70px;height:6px}
+#panel-crezco .mk-tbl th{white-space:normal;letter-spacing:.04em;padding:8px 6px;line-height:1.25}
+#panel-crezco .mk-tbl td{padding:8px 7px}
+#panel-crezco .crz-tbl td:first-child{white-space:normal;min-width:140px}
+#panel-crezco .crz-res .mk-tiles{grid-template-columns:repeat(2,minmax(0,1fr));flex:1 1 auto;align-content:space-around}
+.crz-tbl td.crz-ed{cursor:pointer}
+.crz-tbl tr.crz-row:hover td{background:var(--brand-soft)}
+.crz-tbl tbody tr:nth-child(odd) td{background:var(--mk-inset)}
+.crz-tbl tr.crz-edit td{background:var(--brand-soft)!important;white-space:normal}
+.crz-edit-f{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:4px}
+.crz-edit-f label{display:flex;flex-direction:column;gap:4px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);text-align:left}
+.crz-edit-f input,.crz-edit-f select{font:500 12.5px 'Plus Jakarta Sans',sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.crz-edit-f input[name=nota]{min-width:220px}
+.crz-st{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:700}
+.crz-st.Pagada{background:var(--ok-soft);color:var(--mk-ok)}
+.crz-st.Pendiente{background:var(--mk-gold-soft);color:var(--mk-gold-ink);border:1px solid var(--mk-gold-line)}
+.crz-st.Anulada{background:var(--mk-inset);color:var(--ink-4);text-decoration:line-through}
+.crz-et{display:inline-flex;min-height:22px;align-items:center;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700}
+.crz-et.Convocado{background:var(--mk-inset);color:var(--ink-3)}
+.crz-et.Registrado{background:var(--mk-inset);color:var(--ink-4)}
+.crz-et.Visitó{background:#e0f2fe;color:#0369a1}
+.crz-et.Cayó{background:var(--bad-soft);color:var(--mk-bad)}
+html.dark .crz-et.Visitó{background:#0c4a6e;color:#7dd3fc}
+.crz-caida{margin-top:6px;padding:8px 12px;border-radius:10px;background:var(--bad-soft);color:var(--mk-bad);font-size:12.5px;font-weight:600}
+.crz-et.Potencial{background:var(--brand-soft);color:var(--brand)}
+.crz-et.Separó{background:var(--mk-gold-soft);color:var(--mk-gold-ink)}
+.crz-et.Compró{background:var(--ok-soft);color:var(--mk-ok)}
+.crz-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 20px 10px}
+.crz-tools input{font:500 12.5px 'Plus Jakarta Sans',sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-width:220px}
+.crz-wrap-scroll{max-height:440px;overflow:auto}
+.crz-wrap-scroll thead th{position:sticky;top:0;z-index:1;background:var(--panel)}
+.crz-aviso{margin:0 0 16px;padding:10px 14px;border-radius:12px;background:var(--mk-gold-soft);border:1px solid var(--mk-gold-line);color:var(--mk-gold-ink);font-size:12.5px;font-weight:600}
+@media (max-width:760px){
+  .crz-fs{grid-template-columns:96px minmax(0,1fr) 54px}
+  .crz-step{margin-left:108px}
+  .crz-hero .h-stats{margin-left:0}
+}
 .sb-user{margin-top:auto;padding-top:12px;border-top:1px solid #e5e7eb;display:flex;flex-direction:column;gap:4px}
 .sb-user a.nav-item{text-decoration:none}
 .sb-user-n{display:flex;align-items:center;gap:10px;padding:6px 10px}
@@ -1704,6 +1773,7 @@ const _meApiOk = path => !window.ME || !window.ME.apis || window.ME.apis.include
   <div class="nav-item" onclick="nav('asesores',this)" title="Gestión de asesores"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="nav-lbl">Gestión de asesores</span></div>
   <div class="nav-item" onclick="nav('mercado',this)" title="Estudio de Mercado"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg><span class="nav-lbl">Estudio de Mercado</span></div>
   <div class="nav-item" onclick="nav('buyerpersona',this)" title="Buyer Persona"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span class="nav-lbl">Buyer Persona</span></div>
+  <div class="nav-item" onclick="nav('crezco',this)" title="Crezco"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg><span class="nav-lbl">Crezco</span></div>
   <div class="nav-item" onclick="nav('stockproy',this)" title="Stock Proyecto"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="nav-lbl">Stock Proyecto</span></div>
   <div class="sb-user" id="sb-user" style="display:none">
     <div class="sb-user-n"><span class="sb-user-av" id="sb-user-av">U</span><span class="nav-lbl"><b id="sb-user-name"></b><small id="sb-user-rol"></small></span></div>
@@ -2149,6 +2219,36 @@ const _meApiOk = path => !window.ME || !window.ME.apis || window.ME.apis.include
   <div id="bp-content"><div class="loading">Cargando...</div></div>
 </div>
 
+<div class="panel mk-panel" id="panel-crezco">
+  <div class="topbar">
+    <div>
+      <div class="crumbs">Dashboard <span>›</span><b>Crezco</b></div>
+      <h1 class="page-title">Crezco</h1>
+      <div class="page-sub" id="crz-sub">Cargando...</div>
+    </div>
+    <div class="toolbar" style="flex-wrap:wrap;row-gap:6px;overflow:visible">
+      <div class="chip refresh" onclick="renderCrezco(true)">↻ Actualizar</div>
+      <button class="dark-toggle-btn" onclick="toggleDark()" title="Modo oscuro" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink-3);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:auto;transition:all .2s">◑</button>
+    </div>
+  </div>
+  <div class="mk-filtros">
+    <span class="mk-lbl">Período</span>
+    <div class="mk-seg" id="crz-seg">
+      <button type="button" class="on" data-m="0" onclick="crzPeriodo(0)">Todo</button>
+      <button type="button" data-m="3" onclick="crzPeriodo(3)">Últ. 3 meses</button>
+      <button type="button" data-m="1" onclick="crzPeriodo(1)">Este mes</button>
+    </div>
+    <div class="mk-dates">
+      <span>Desde</span><input type="date" id="crz-desde" onchange="crzFechaManual()">
+      <span>→</span>
+      <span>Hasta</span><input type="date" id="crz-hasta" onchange="crzFechaManual()">
+      <button type="button" class="mk-x" title="Limpiar fechas" onclick="crzPeriodo(0)">✕</button>
+    </div>
+    <span class="mk-lbl" id="crz-mod-lbl" style="display:none" title="Aplica a convocados, visitas y eventos">Modalidad</span><div id="crz-mod"></div>
+  </div>
+  <div id="crz-content"><div class="loading">Cargando...</div></div>
+</div>
+
 </main>
 </div>
 
@@ -2553,6 +2653,7 @@ function renderAll(){
   if(_meSecOk('asesores')) renderAsesores();
   if(_meSecOk('stockproy')) renderStockProy();
   if(_meSecOk('buyerpersona')) try{ renderBuyerPersona(); }catch(e){ console.error(e); }
+  if(_meSecOk('crezco') && document.getElementById('panel-crezco')?.classList.contains('active')) renderCrezco(true);
   document.querySelectorAll('.page-sub').forEach(el=>{
     if(!el.textContent.includes('Error')&&!el.textContent.includes('Cargando'))
       el.textContent+=' · Auto-actualiza cada hora';
@@ -11146,6 +11247,285 @@ function bpInformePDF(){
 }
 function _fmtFechaBP(iso){ const [y,m,d]=String(iso).split('-'); return d+'/'+m+'/'+y; }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// CREZCO · aliado comercial (comunidad, eventos y comisiones)
+// Los datos llegan ya filtrados desde /api/crezco (solo ComoSeEntero = INVERSIFICA).
+// ═══════════════════════════════════════════════════════════════════════════
+let _crz=null, _crzBusy=false, _crzEtapa='', _crzQ='', _crzEdit=null, _crzMod='';
+const _crzMesTxt=ym=>{ if(!ym) return '—'; const M=['ene','feb','mar','abr','may','jun','jul','ago','set','oct','nov','dic']; return M[+ym.slice(5,7)-1]+' '+ym.slice(0,4); };
+const _crzS=n=>'S/ '+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});
+const _crzF=f=>f?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4):'—';
+const _crzPct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+function _crzRango(){
+  const d=document.getElementById('crz-desde')?.value||'', h=document.getElementById('crz-hasta')?.value||'';
+  return {d,h,on:!!(d||h),en:f=>!!f && (!d||f>=d) && (!h||f<=h)};
+}
+function crzPeriodo(m){
+  document.querySelectorAll('#crz-seg button').forEach(b=>b.classList.toggle('on', +b.dataset.m===m));
+  const de=document.getElementById('crz-desde'), ha=document.getElementById('crz-hasta');
+  if(!m){ de.value=''; ha.value=''; }
+  else{
+    const hoy=new Date(), ini=new Date(hoy.getFullYear(), hoy.getMonth()-(m-1), 1);
+    const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+    de.value=iso(ini); ha.value='';
+  }
+  renderCrezco();
+}
+function crzFechaManual(){ document.querySelectorAll('#crz-seg button').forEach(b=>b.classList.remove('on')); renderCrezco(); }
+
+async function renderCrezco(forzar){
+  const wrap=document.getElementById('crz-content');
+  if(!wrap) return;
+  if(!_crz || forzar){
+    if(_crzBusy) return;
+    _crzBusy=true;
+    try{
+      const r=await fetch(API+'/api/crezco');
+      if(r.status===401){ location.href='/login'; return; }
+      _crz=await r.json();
+    }catch(e){ wrap.innerHTML='<div class="mk-card" style="padding:30px;text-align:center;color:var(--ink-3)">No se pudieron cargar los datos de Crezco.</div>'; return; }
+    finally{ _crzBusy=false; }
+  }
+  _crzPintar();
+}
+
+function _crzPintar(){
+  const wrap=document.getElementById('crz-content'); const C=_crz; if(!wrap||!C) return;
+  const R=_crzRango();
+  const P=C.personas||[];
+  const enR=f=>!R.on || R.en(f);
+  // Funnel del período (cada etapa cuenta a quien llegó a ella dentro del rango):
+  // Convocados y Visitas salen de las listas de los eventos (Excel), Potenciales de
+  // Evolta, Separaciones y Ventas del Stock/Ventas de Evolta. La modalidad aplica a
+  // convocados y visitas.
+  const modOk=p=>!_crzMod || p.modalidad===_crzMod;
+  const conv=P.filter(p=>p.convocado && enR(p.convocado) && modOk(p));
+  const vis=P.filter(p=>p.asistio && enR(p.asistio) && modOk(p));
+  const pot=P.filter(p=>p.es_lead && p.convocado && enR(p.registro) && modOk(p));
+  const SEP=(C.separaciones||[]).filter(x=>!R.on || R.en(x.fecha_sep));
+  const sepN=SEP.length, venN=SEP.filter(x=>x.estado==='Venta').length, caiN=SEP.filter(x=>x.estado==='Cayó').length, vigN=SEP.filter(x=>x.estado==='Vigente').length;
+  const hayAsis=(C.eventos||[]).some(e=>e.asistentes>0);
+  const comAct=(C.comisiones||[]).filter(c=>c.estado!=='Anulada');
+  const comR=comAct.filter(c=>enR(c.fecha_venta));
+  const genR=comR.reduce((a,c)=>a+c.comision,0);
+  const pag=comAct.filter(c=>c.estado==='Pagada').reduce((a,c)=>a+c.comision,0);
+  const pen=comAct.filter(c=>c.estado!=='Pagada').reduce((a,c)=>a+c.comision,0);
+  const hoyYM=new Date().toISOString().slice(0,7);
+  const esteMes=comAct.filter(c=>c.estado!=='Pagada' && c.mes_pago===hoyYM).reduce((a,c)=>a+c.comision,0);
+  const perTxt=R.on?(_crzF(R.d)+' → '+(R.h?_crzF(R.h):'hoy')):'todo el histórico';
+  document.getElementById('crz-sub').textContent=`Comunidad Crezco (Inversifica en Evolta) · Helio y Orué · ${perTxt} · actualizado ${C.updated_at||'—'}`;
+  const evTodos=(C.eventos||[]).filter(e=>!R.on||R.en(e.fecha));
+  const hayVirtual=evTodos.some(e=>e.tiene_virtual);
+  if(!hayVirtual) _crzMod='';
+  { const mw=document.getElementById('crz-mod'), ml=document.getElementById('crz-mod-lbl');
+    if(mw){ mw.innerHTML=hayVirtual?`<div class="mk-seg">${['','Presencial','Virtual'].map(m=>`<button type="button" class="${_crzMod===m?'on':''}" onclick="crzModalidad('${m}')">${m||'Todos'}</button>`).join('')}</div>`:''; ml.style.display=hayVirtual?'':'none'; } }
+  const _evS=e=>_crzMod?e.mod[_crzMod]:e;   // números del evento según la modalidad elegida
+  const ev=evTodos.filter(e=>!_crzMod||_evS(e).invitados||_evS(e).asistentes);
+  const inv=ev.reduce((a,e)=>a+_evS(e).invitados,0), asi=ev.reduce((a,e)=>a+_evS(e).asistentes,0);
+
+  const hero=`<div class="crz-hero">
+    <div class="h-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg></div>
+    <div><div class="h-t">Tu comunidad en Padova</div><div class="h-s">Lo que tu comunidad genera, en tiempo real: leads, eventos, ventas y comisiones</div></div>
+    <div class="h-stats">
+      <div class="h-st"><span>Ventas</span><b>${fN(venN)}</b></div>
+      <div class="h-st"><span>Comisión generada</span><b>${_crzS(genR)}</b></div>
+      <div class="h-st"><span>Por cobrar</span><b>${_crzS(pen)}</b></div>
+    </div></div>`;
+
+  const kpi=(l,v,sub,dot)=>`<div class="mk-kpi"><div class="k-l"><span class="mk-dot" style="background:${dot}"></span>${l}</div><div class="k-v">${v}</div><div class="k-s">${sub}</div></div>`;
+  const kpis=`<div class="mk-kpis">
+    ${kpi('Convocados',fN(conv.length),'invitados a los eventos'+(_crzMod?' · '+_crzMod.toLowerCase():''),'#94a3b8')}
+    ${kpi('Visitas',hayAsis?fN(vis.length):'—',hayAsis?_crzPct(vis.length,conv.length)+' de los convocados llegó':'falta subir quiénes asistieron','#60a5fa')}
+    ${kpi('Potenciales',fN(pot.length),'convocados registrados en Evolta','#2563eb')}
+    ${kpi('Separaciones',fN(sepN),`${fN(vigN)} vigentes · ${fN(caiN)} caída${caiN===1?'':'s'}`,'#f59e0b')}
+    ${kpi('Ventas',fN(venN),_crzPct(venN,sepN)+' de las separaciones','#16a34a')}
+  </div>`;
+
+  // funnel
+  const etapas=[['Convocados','Invitados a eventos',conv.length,'#94a3b8'],['Visitas','Llegaron al evento',hayAsis?vis.length:null,'#60a5fa'],
+    ['Potenciales','Convocados registrados en Evolta',pot.length,'#2563eb'],['Separaciones','Separaron depa',sepN,'#f59e0b'],['Ventas','Firmaron minuta',venN,'#16a34a']];
+  const mx=Math.max(1,...etapas.map(e=>e[2]||0));
+  const fun=etapas.map((e,k)=>{
+    const prev=k?etapas[k-1][2]:null;
+    let paso='';
+    if(k){
+      if(e[2]==null) paso=`<div class="crz-step">↓ falta subir la lista de asistentes</div>`;
+      else if(prev==null) paso='';
+      else if(e[2]>prev) paso=`<div class="crz-step">↓ incluye registrados que no vinieron de la etapa anterior</div>`;
+      else paso=`<div class="crz-step">↓ <b>${_crzPct(e[2],prev)}</b> pasa de ${etapas[k-1][0].toLowerCase()} a ${e[0].toLowerCase()}</div>`;
+    }
+    return paso+`<div class="crz-fs"><div class="l"><b>${e[0]}</b><small>${e[1]}</small></div><div class="bar"><i style="width:${e[2]==null?0:Math.max(2,e[2]/mx*100)}%;background:${e[3]}"></i></div><div class="n">${e[2]==null?'—':fN(e[2])}</div></div>`;
+  }).join('')
+  + (caiN?`<div class="crz-caida">✕ <b>${fN(caiN)}</b> separaci${caiN===1?'ón cayó':'ones cayeron'} (${_crzPct(caiN,sepN)} de las separaciones)</div>`:'');
+  const cardFun=`<div class="mk-card" style="flex:1 1 420px"><div class="mk-card-hd"><div><h3>Funnel de la comunidad</h3><p>De la invitación a la venta · conversión total ${_crzPct(venN,conv.length)} de los convocados</p></div></div><div class="crz-fun">${fun}</div></div>`;
+  const cardEvo=`<div class="mk-card" style="flex:1 1 420px"><div class="mk-card-hd"><div><h3>Evolución mensual</h3><p>Convocados, visitas, potenciales y ventas por mes</p></div></div><div class="crz-ch"><canvas id="crz-ch-evo"></canvas></div></div>`;
+
+  // eventos
+  const puedeEv=C.permisos&&C.permisos.eventos, puedeCom=C.permisos&&C.permisos.comisiones;
+  const filasEv=ev.map(e=>{ const S=_evS(e), pc=S.invitados?S.asistentes/S.invitados:null;
+    const modTxt=!_crzMod&&e.tiene_virtual?`<div style="font-size:11px;color:var(--ink-4);margin-top:2px">${fN(e.mod.Presencial.invitados)} presencial · ${fN(e.mod.Virtual.invitados)} virtual</div>`:'';
+    return `<tr class="crz-row">
+      <td><b>${_flEsc(e.nombre)}</b>${modTxt}</td><td>${_crzF(e.fecha)}</td><td>${fN(S.invitados)}</td><td>${e.asistentes?fN(S.asistentes):'—'}</td>
+      <td>${e.asistentes?`<div class="crz-pct"><span class="mk-trk"><b style="width:${pc!=null?Math.min(100,pc*100):0}%;background:var(--brand)"></b></span><b>${pc!=null?Math.round(pc*100)+'%':'—'}</b></div>`:'<span class="mk-pill warn" style="min-height:22px;font-size:10.5px">Falta lista de asistentes</span>'}</td>
+      <td>${fN(S.inv_compraron)}</td><td>${e.asistentes?fN(S.asis_compraron):'—'}</td>
+      ${puedeEv?`<td class="xl-no"><button type="button" class="mk-link" onclick="crzEvEditar('${e.id}')">Actualizar listas</button> · <button type="button" class="mk-link" style="color:var(--mk-bad)" onclick="crzEvBorrar('${e.id}')">Borrar</button></td>`:''}
+    </tr>`; }).join('');
+  const formEv=puedeEv?`<form class="crz-up" id="crz-up" onsubmit="crzEvSubir(event)" style="display:none">
+      <input type="hidden" name="id">
+      <label>Nombre del evento<input name="nombre" placeholder="Ej. Desayuno Invest Living" required></label>
+      <label>Fecha<input type="date" name="fecha" required></label>
+      <label>Invitados (Excel)<input type="file" name="invitados" accept=".xlsx,.xls,.csv"></label>
+      <label>Asistentes (Excel)<input type="file" name="asistentes" accept=".xlsx,.xls,.csv"></label>
+      <button type="submit" class="mk-btn pri" style="justify-content:center">Guardar evento</button>
+      <div class="msg" id="crz-up-msg">Cada Excel con columnas de nombre y celular. Puedes subir los invitados ahora y los asistentes después.</div>
+    </form>`:'';
+  const cardEv=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Eventos</h3><p>Invitados por Crezco vs. los que llegaron${_crzMod?' · solo '+_crzMod.toLowerCase():''} · ${asi?`${fN(asi)} de ${fN(inv)} invitados asistieron (${_crzPct(asi,inv)})`:`${fN(inv)} invitados en ${ev.length} evento${ev.length===1?'':'s'} · falta subir quiénes asistieron`}</p></div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${ev.length?`<button type="button" class="mk-link" onclick="_exportarTablaExcel('#crz-tbl-ev','Crezco_Eventos','Crezco · Eventos',document.getElementById('crz-sub').textContent)">↓ Excel</button>`:''}${puedeEv?`<button type="button" class="mk-btn pri" style="min-height:32px" onclick="crzEvNuevo()">+ Subir evento</button>`:''}</div></div>
+    ${formEv}
+    ${ev.length?`<div class="mk-tbl-wrap"><table class="mk-tbl crz-tbl" id="crz-tbl-ev"><thead><tr><th>Evento</th><th>Fecha</th><th>Invitados</th><th>Asistentes</th><th>% Participación</th><th>Invitados que compraron</th><th>Asistentes que compraron</th>${puedeEv?'<th></th>':''}</tr></thead><tbody>${filasEv}</tbody></table></div>`
+      :`<div style="padding:10px 20px 22px;color:var(--ink-3);font-size:13px">Aún no hay eventos${R.on?' en este período':''}.${puedeEv?' Usa “+ Subir evento” para cargar el Excel de invitados y el de asistentes.':''}</div>`}
+  </div>`;
+
+  // comisiones
+  const totGen=comAct.reduce((a,c)=>a+c.comision,0);
+  const tiles=`<div class="mk-tiles">
+      <div class="mk-tile"><div class="t-l">Generada (total)</div><div class="t-v">${_crzS(totGen)}</div><div class="t-s">${comAct.length} depas · ${(C.pct_comision*100).toFixed(1)}% del precio</div></div>
+      <div class="mk-tile"><div class="t-l">Pagada</div><div class="t-v" style="color:var(--mk-ok)">${_crzS(pag)}</div><div class="t-s">${comAct.filter(c=>c.estado==='Pagada').length} comisiones</div></div>
+      <div class="mk-tile"><div class="t-l">Por pagar</div><div class="t-v" style="color:var(--mk-gold-ink)">${_crzS(pen)}</div><div class="t-s">${comAct.filter(c=>c.estado!=='Pagada').length} comisiones</div></div>
+      <div class="mk-tile"><div class="t-l">A pagar este mes</div><div class="t-v">${_crzS(esteMes)}</div><div class="t-s">${_crzMesTxt(hoyYM)}</div></div>
+    </div>`;
+  const cardProy=`<div class="mk-card" style="flex:1 1 380px"><div class="mk-card-hd"><div><h3>Comisiones proyectadas por mes</h3><p>Según el mes de pago de cada venta (por defecto, el mes siguiente a la venta)</p></div></div><div class="crz-ch"><canvas id="crz-ch-com"></canvas></div></div>`;
+  const cardRes=`<div class="mk-card crz-res" style="flex:1 1 380px"><div class="mk-card-hd"><div><h3>Resumen de comisiones</h3><p>1.5% del precio de venta de cada departamento · Helio y Orué</p></div></div>${tiles}</div>`;
+  const filasCom=(C.comisiones||[]).map(c=>`<tr class="crz-row" data-id="${_flEsc(c.id)}"${puedeCom&&c.estado!=='Anulada'?` onclick="crzComEditar(this)" style="cursor:pointer" title="Clic para registrar el pago"`:''}>
+      <td><b>${_flEsc(c.cliente)}</b></td><td>${_flEsc(_flProjShort(c.proyecto))}</td><td>${_flEsc(c.depa)}</td><td>${_crzF(c.fecha_venta)}</td>
+      <td class="r">${_crzS(c.precio)}</td><td class="r"><b>${fFull(c.comision)}</b></td><td>${_crzMesTxt(c.mes_pago)}</td>
+      <td><span class="crz-st ${c.estado}">${c.estado}</span></td><td>${c.fecha_pago?_crzF(c.fecha_pago):'—'}</td><td style="white-space:normal;max-width:170px;text-align:left">${_flEsc(c.nota||'')}</td>
+    </tr>`).join('');
+  const cardCom=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Detalle de comisiones</h3><p>Una por departamento vendido · si la venta se devuelve, la comisión queda anulada${puedeCom?' · <b>clic en una fila para registrar el pago</b>':''}</p></div>
+      <button type="button" class="mk-link" onclick="_exportarTablaExcel('#crz-tbl-com','Crezco_Comisiones','Crezco · Comisiones',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
+    ${(C.comisiones||[]).length?`<div class="mk-tbl-wrap"><table class="mk-tbl crz-tbl" id="crz-tbl-com"><thead><tr><th>Cliente</th><th>Proyecto</th><th>Dpto.</th><th>Fecha venta</th><th>Precio venta</th><th>Comisión</th><th>Mes de pago</th><th>Estado</th><th>Fecha pago</th><th>Nota</th></tr></thead><tbody>${filasCom}</tbody></table></div>`
+      :'<div style="padding:10px 20px 22px;color:var(--ink-3);font-size:13px">Todavía no hay ventas de la comunidad.</div>'}
+  </div>`;
+
+  // comunidad
+  const ETS=['Convocado','Visitó','Potencial','Separó','Compró','Cayó','Registrado'];
+  const cnt=Object.fromEntries(ETS.map(e=>[e,P.filter(p=>p.etapa===e).length]));
+  const q=_crzQ.toLowerCase();
+  const lista=P.filter(p=>(!_crzEtapa||p.etapa===_crzEtapa) && (!q || (p.nombre||'').toLowerCase().includes(q) || (p.celular||'').includes(q) || (p.dni||'').includes(q)));
+  const _depasTxt=p=>(p.depas||[]).map(d=>`<div style="white-space:nowrap">${_flEsc(_flProjShort(d.proyecto))} ${_flEsc(d.depa)} · <span class="crz-et ${d.estado==='Venta'?'Compró':d.estado==='Cayó'?'Cayó':'Separó'}" style="min-height:18px;font-size:10.5px">${d.estado==='Venta'?'Vendido':d.estado==='Cayó'?(d.cambio?'Cayó · cambió de depa':'Cayó'):'Separado'}</span> <small style="color:var(--ink-4)">${_crzF(d.fecha_sep)}</small></div>`).join('')||'—';
+  const filasP=lista.map(p=>`<tr><td><b>${_flEsc(p.nombre||'—')}</b><div style="font-size:11px;color:var(--ink-4);margin-top:2px">${[p.celular,p.proyecto?_flProjShort(p.proyecto):''].filter(Boolean).map(_flEsc).join(' · ')||'&nbsp;'}</div></td><td class="xl-hide" style="display:none">${_flEsc(p.celular||'')}</td><td class="xl-hide" style="display:none">${_flEsc(p.proyecto?_flProjShort(p.proyecto):'')}</td><td><span class="crz-et ${p.etapa}">${p.etapa}</span></td><td style="text-align:left">${_depasTxt(p)}</td>
+      <td>${p.asistio?'Asistió '+_crzF(p.asistio):p.convocado?'Invitado '+_crzF(p.convocado):'—'}</td><td>${_crzF(p.registro)}</td><td>${_flEsc(p.interes||'—')}</td><td>${_crzF(p.ultimo)}</td><td>${_flEsc(p.asesor||'—')}</td></tr>`).join('');
+  const seg=`<div class="mk-seg"><button type="button" class="${!_crzEtapa?'on':''}" onclick="crzEtapa('')">Todos ${fN(P.length)}</button>${ETS.map(e=>`<button type="button" class="${_crzEtapa===e?'on':''}" onclick="crzEtapa('${e}')">${e} ${fN(cnt[e])}</button>`).join('')}</div>`;
+  const cardCom2=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Tu comunidad</h3><p>Cada persona, la etapa en la que va y sus separaciones · ${fN(sepN)} separaciones: ${fN(vigN)} vigentes, ${fN(venN)} vendidas, ${fN(caiN)} caídas</p></div>
+      <button type="button" class="mk-link" onclick="_exportarTablaExcel('#crz-tbl-per','Crezco_Comunidad','Crezco · Comunidad',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
+    <div class="crz-tools">${seg}<input type="search" placeholder="Buscar nombre, celular o DNI" value="${_flEsc(_crzQ)}" oninput="crzBuscar(this.value)" id="crz-q"></div>
+    <div class="mk-tbl-wrap crz-wrap-scroll"><table class="mk-tbl crz-tbl" id="crz-tbl-per"><thead><tr><th>Nombre</th><th style="display:none">Celular</th><th style="display:none">Proyecto</th><th>Etapa</th><th>Depa separado</th><th>Evento</th><th>Registro Evolta</th><th>Interés</th><th>Último contacto</th><th>Asesor</th></tr></thead><tbody>${filasP||'<tr><td colspan="10" style="text-align:center;color:var(--ink-4);padding:18px">Sin resultados</td></tr>'}</tbody></table></div>
+  </div>`;
+
+  const aviso=(puedeEv||puedeCom)&&!C.almacen_persistente?'<div class="crz-aviso">Aviso: los eventos y pagos registrados se guardan en un archivo local. En el servidor publicado hay que configurar un disco permanente para que no se borren al actualizar.</div>':'';
+  wrap.innerHTML=aviso+hero+kpis
+    +`<div class="mk-row2">${cardFun}${cardEvo}</div>`
+    +cardEv
+    +`<div class="mk-row2">${cardRes}${cardProy}</div>`
+    +cardCom+cardCom2;
+  _crzCharts(P, comAct);
+  if(document.activeElement && document.activeElement.id!=='crz-q' && _crzQ){ /* no-op */ }
+}
+
+let _crzChEvo=null, _crzChCom=null;
+function _crzCharts(P, comAct){
+  const R=_crzRango();
+  const meses=new Set();
+  const add=(m,f)=>{ if(f && (!R.on||R.en(f))) { meses.add(f.slice(0,7)); m[f.slice(0,7)]=(m[f.slice(0,7)]||0)+1; } };
+  const Cv={},Vi={},Po={},V={};
+  P.forEach(p=>{ const mOk=!_crzMod||p.modalidad===_crzMod; if(mOk){ add(Cv,p.convocado); add(Vi,p.asistio); } if(p.es_lead && p.convocado && mOk) add(Po,p.registro); add(V,p.compro); });
+  const ms=[...meses].sort().slice(-12);
+  const dark=document.documentElement.classList.contains('dark');
+  const grid=dark?'#334155':'#f1f5f9';
+  const el=document.getElementById('crz-ch-evo');
+  if(_crzChEvo){ _crzChEvo.destroy(); _crzChEvo=null; }
+  if(el) _crzChEvo=new Chart(el,{type:'bar',data:{labels:ms.map(_crzMesTxt),datasets:[
+      {label:'Convocados',data:ms.map(m=>Cv[m]||0),backgroundColor:'#cbd5e1',borderRadius:6,maxBarThickness:30},
+      {label:'Visitas',data:ms.map(m=>Vi[m]||0),backgroundColor:'#60a5fa',borderRadius:6,maxBarThickness:30},
+      {label:'Potenciales',data:ms.map(m=>Po[m]||0),backgroundColor:'#2563eb',borderRadius:6,maxBarThickness:30},
+      {label:'Ventas',data:ms.map(m=>V[m]||0),backgroundColor:'#16a34a',borderRadius:6,maxBarThickness:34}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:grid},ticks:{precision:0}}}}});
+  const mp={};
+  comAct.forEach(c=>{ const k=c.mes_pago||'Sin mes'; mp[k]=mp[k]||{p:0,n:0}; mp[k][c.estado==='Pagada'?'p':'n']+=c.comision; });
+  const km=Object.keys(mp).sort();
+  const el2=document.getElementById('crz-ch-com');
+  if(_crzChCom){ _crzChCom.destroy(); _crzChCom=null; }
+  if(el2) _crzChCom=new Chart(el2,{type:'bar',data:{labels:km.map(_crzMesTxt),datasets:[
+      {label:'Pagada',data:km.map(k=>Math.round(mp[k].p)),backgroundColor:'#16a34a',borderRadius:6,maxBarThickness:46,stack:'c'},
+      {label:'Por pagar',data:km.map(k=>Math.round(mp[k].n)),backgroundColor:'#f59e0b',borderRadius:6,maxBarThickness:46,stack:'c'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:x=>x.dataset.label+': '+_crzS(x.raw)}}},
+      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:grid},ticks:{callback:v=>_crzS(v)}}}}});
+}
+
+function crzEtapa(e){ _crzEtapa=e; _crzPintar(); }
+function crzModalidad(m){ _crzMod=m; _crzPintar(); }
+let _crzQT=null;
+function crzBuscar(v){ _crzQ=v; clearTimeout(_crzQT); _crzQT=setTimeout(()=>{ _crzPintar(); const i=document.getElementById('crz-q'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length);} },250); }
+
+// ── eventos (solo admin) ──
+function crzEvNuevo(){ const f=document.getElementById('crz-up'); if(!f) return; f.reset(); f.id.value=''; f.nombre.required=true; f.fecha.required=true; f.style.display=f.style.display==='none'?'grid':'none'; document.getElementById('crz-up-msg').textContent='Cada Excel con columnas de nombre y celular. Puedes subir los invitados ahora y los asistentes después.'; }
+function crzEvEditar(id){
+  const e=(_crz.eventos||[]).find(x=>x.id===id); const f=document.getElementById('crz-up'); if(!e||!f) return;
+  f.reset(); f.style.display='grid'; f.id.value=id; f.nombre.value=e.nombre; f.fecha.value=e.fecha;
+  document.getElementById('crz-up-msg').textContent=`Actualizando “${e.nombre}”: sube solo la lista que quieras reemplazar (hoy tiene ${e.invitados} invitados y ${e.asistentes} asistentes).`;
+  f.scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function crzEvSubir(ev){
+  ev.preventDefault();
+  const f=ev.target, msg=document.getElementById('crz-up-msg'), btn=f.querySelector('button[type=submit]');
+  const fd=new FormData(f);
+  ['invitados','asistentes'].forEach(k=>{ const x=fd.get(k); if(x && !x.size) fd.delete(k); });
+  btn.disabled=true; msg.textContent='Subiendo...';
+  try{
+    const r=await fetch(API+'/api/crezco/evento',{method:'POST',body:fd}); const j=await r.json();
+    if(!r.ok) throw new Error(j.error||'No se pudo guardar');
+    msg.textContent=`Listo: ${j.invitados} invitados y ${j.asistentes} asistentes.`;
+    await renderCrezco(true);
+  }catch(e){ msg.textContent='Error: '+e.message; }
+  finally{ btn.disabled=false; }
+}
+async function crzEvBorrar(id){
+  const e=(_crz.eventos||[]).find(x=>x.id===id);
+  if(!confirm(`¿Borrar el evento “${e?e.nombre:''}” y sus listas? No se puede deshacer.`)) return;
+  await fetch(API+'/api/crezco/evento/'+encodeURIComponent(id),{method:'DELETE'});
+  renderCrezco(true);
+}
+
+// ── comisiones (admin y Cobranza) ──
+function crzComEditar(tr){
+  document.querySelectorAll('#crz-tbl-com tr.crz-edit').forEach(x=>x.remove());
+  const id=tr.dataset.id, c=(_crz.comisiones||[]).find(x=>x.id===id); if(!c) return;
+  if(_crzEdit===id){ _crzEdit=null; return; }
+  _crzEdit=id;
+  const row=document.createElement('tr'); row.className='crz-edit xl-skip';
+  row.innerHTML=`<td colspan="10"><form class="crz-edit-f" onsubmit="crzComGuardar(event,'${_flEsc(id)}')">
+      <label>Estado<select name="estado"><option${c.estado==='Pendiente'?' selected':''}>Pendiente</option><option${c.estado==='Pagada'?' selected':''}>Pagada</option></select></label>
+      <label>Mes de pago<input type="month" name="mes_pago" value="${c.mes_pago||''}"></label>
+      <label>Fecha de pago<input type="date" name="fecha_pago" value="${c.fecha_pago||''}"></label>
+      <label>Nota<input name="nota" maxlength="200" placeholder="Ej. Factura F001-123" value="${_flEsc(c.nota||'')}"></label>
+      <button type="submit" class="mk-btn pri">Guardar</button>
+      <button type="button" class="mk-btn" onclick="this.closest('tr').remove();_crzEdit=null">Cancelar</button>
+      ${c.actualizado?`<span style="font-size:11.5px;color:var(--ink-4)">Último cambio: ${_flEsc(c.actualizado)}${c.por?' · '+_flEsc(c.por):''}</span>`:''}
+    </form></td>`;
+  tr.after(row);
+  row.querySelector('select').onchange=e=>{ const fp=row.querySelector('[name=fecha_pago]'); if(e.target.value==='Pagada' && !fp.value) fp.value=new Date().toISOString().slice(0,10); };
+}
+async function crzComGuardar(ev,id){
+  ev.preventDefault();
+  const f=ev.target, b=f.querySelector('button[type=submit]'); b.disabled=true; b.textContent='Guardando...';
+  const body={id, estado:f.estado.value, mes_pago:f.mes_pago.value, fecha_pago:f.fecha_pago.value, nota:f.nota.value};
+  try{
+    const r=await fetch(API+'/api/crezco/comision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error((await r.json()).error||'No se pudo guardar');
+    _crzEdit=null; await renderCrezco(true);
+  }catch(e){ b.disabled=false; b.textContent='Guardar'; alert(e.message); }
+}
+
 function nav(id, el){
   if(!_meSecOk(id)) return;
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
@@ -11154,6 +11534,7 @@ function nav(id, el){
   el.classList.add('active');
   if(id==='pricing') renderPricing();
   if(id==='buyerpersona') renderBuyerPersona();
+  if(id==='crezco') renderCrezco();
   if(id==='mercado'){
     // Cada vez que se entra a Estudio de Mercado se resetean los filtros
     // (distrito/inmobiliaria/proyecto/búsqueda/periodo) de las 3 pestañas,
@@ -12930,7 +13311,7 @@ function _mkRenderMapaLista(filtrado, st, modoClic){
     document.getElementById('sb-user').style.display='flex';
     document.getElementById('sb-user-name').textContent = me.user;
     document.getElementById('sb-user-av').textContent = me.user.charAt(0);
-    document.getElementById('sb-user-rol').textContent = me.rol==='admin'?'Administración':me.rol==='finanzas'?'Finanzas':me.rol==='marketing'?'Marketing':me.rol;
+    document.getElementById('sb-user-rol').textContent = me.rol==='admin'?'Administración':me.user==='cobranza'?'Cobranza':me.rol==='finanzas'?'Finanzas':me.rol==='marketing'?'Marketing':me.rol==='crezco'?'Crezco':me.rol;
   }
 })();
 ['dir-año'].forEach(id=>{

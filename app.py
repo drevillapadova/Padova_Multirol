@@ -2,6 +2,7 @@ import os, io, re, requests, math, time, json
 from datetime import datetime, timedelta
 from flask import Flask, jsonify, render_template, request, session, redirect
 import hmac, secrets
+import crezco
 from apscheduler.schedulers.background import BackgroundScheduler
 try:
     from dotenv import load_dotenv
@@ -18,7 +19,8 @@ LIMA = pytz.timezone("America/Lima")
 # ACCESO POR USUARIO Y ROL
 # Usuarios en la variable de entorno DASH_USERS (nunca en el código):
 #   DASH_USERS = "usuario:clave:rol;usuario2:clave2:rol2"
-# Roles: admin (ve todo) · finanzas (solo Adm. de Ventas) · marketing (solo Marketing).
+# Roles: admin (ve todo) · finanzas (solo Adm. de Ventas) · marketing (solo Marketing)
+# · crezco (solo su sección). USUARIO_EXTRA suma accesos a un usuario puntual.
 # SECRET_KEY firma la cookie de sesión: si no se define, las sesiones se
 # pierden cada vez que el servidor se reinicia.
 # Sin DASH_USERS el login queda desactivado (para desarrollo local).
@@ -46,6 +48,15 @@ ROLES = {
                  "/api/prospectos", "/api/desistimientos", "/api/visitas", "/api/inversion", "/api/stock",
                  "/api/meta_ads", "/api/generar_ppt_marketing", "/api/analizar_ia", "/api/chat_ia"},
     },
+    # Aliado comercial externo: solo su sección y solo los datos de su comunidad.
+    "crezco": {"secciones": ["crezco"], "apis": {"/api/status", "/api/me", "/api/crezco"}},
+}
+
+# Accesos que se suman a un usuario puntual (además de los de su rol).
+# cobranza (Camila) registra el pago de las comisiones de Crezco.
+USUARIO_EXTRA = {
+    "cobranza": {"secciones": ["crezco"], "apis": {"/api/crezco", "/api/crezco/comision"},
+                 "permisos": {"comisiones"}},
 }
 
 def _cargar_usuarios():
@@ -70,15 +81,37 @@ def _usuario_actual():
     u = session.get("user")
     return u if u in USERS else None
 
+def _accesos(u):
+    """(secciones, apis, permisos) del usuario: su rol + USUARIO_EXTRA.
+    None en secciones/apis = todo. Permisos: comisiones, eventos."""
+    rol = USERS[u]["rol"]
+    cfg = ROLES.get(rol) or {}
+    secs, apis = cfg.get("secciones"), cfg.get("apis")
+    permisos = {"comisiones", "eventos"} if rol == "admin" else set()
+    extra = USUARIO_EXTRA.get(u) or {}
+    if secs is not None:
+        secs = list(secs) + [x for x in extra.get("secciones", []) if x not in secs]
+    if apis is not None:
+        apis = set(apis) | set(extra.get("apis", set()))
+    permisos |= set(extra.get("permisos", set()))
+    return secs, apis, permisos
+
 def _me():
     if not AUTH_ON:
-        return {"auth": False, "user": None, "rol": "admin", "secciones": None, "apis": None}
+        return {"auth": False, "user": None, "rol": "admin", "secciones": None, "apis": None,
+                "permisos": ["comisiones", "eventos"]}
     u = _usuario_actual()
-    rol = USERS[u]["rol"] if u else None
-    cfg = ROLES.get(rol) or {}
-    apis = cfg.get("apis")
-    return {"auth": True, "user": u, "rol": rol, "secciones": cfg.get("secciones"),
-            "apis": sorted(apis) if apis is not None else None}
+    if not u:
+        return {"auth": True, "user": None, "rol": None, "secciones": [], "apis": [], "permisos": []}
+    secs, apis, permisos = _accesos(u)
+    return {"auth": True, "user": u, "rol": USERS[u]["rol"], "secciones": secs,
+            "apis": sorted(apis) if apis is not None else None, "permisos": sorted(permisos)}
+
+def _puede(permiso):
+    if not AUTH_ON:
+        return True
+    u = _usuario_actual()
+    return bool(u) and permiso in _accesos(u)[2]
 
 @app.before_request
 def _control_acceso():
@@ -92,7 +125,7 @@ def _control_acceso():
         if ruta.startswith("/api/"):
             return jsonify({"error": "no autenticado"}), 401
         return redirect("/login")
-    apis = ROLES[USERS[u]["rol"]]["apis"]
+    apis = _accesos(u)[1]
     if apis is not None and ruta.startswith("/api/") and ruta not in apis:
         return jsonify({"error": "sin permiso"}), 403
 
@@ -1214,6 +1247,48 @@ def api_flujo_caja():
         "updated_at": _cache["updated_at"]
     })
 
+
+@app.route("/api/crezco")
+def api_crezco():
+    d = crezco.armar(_cache)
+    d["permisos"] = {"comisiones": _puede("comisiones"), "eventos": _puede("eventos")}
+    if not d["permisos"]["eventos"]:
+        # Las listas de invitados se ven completas solo para quien sube los eventos
+        for ev in d["eventos"]:
+            ev.pop("lista_invitados", None)
+    return jsonify(d)
+
+@app.route("/api/crezco/evento", methods=["POST"])
+def api_crezco_evento():
+    if not _puede("eventos"):
+        return jsonify({"error": "sin permiso"}), 403
+    f = request.form
+    try:
+        inv = crezco.leer_lista(request.files["invitados"]) if request.files.get("invitados") else None
+        asi = crezco.leer_lista(request.files["asistentes"]) if request.files.get("asistentes") else None
+    except Exception as e:
+        return jsonify({"error": f"No se pudo leer el archivo: {e}"}), 400
+    if not f.get("id") and inv is None and asi is None:
+        return jsonify({"error": "Sube al menos la lista de invitados o la de asistentes"}), 400
+    ev = crezco.guardar_evento(f.get("nombre", ""), f.get("fecha", ""), inv, asi, f.get("id") or None)
+    return jsonify({"ok": True, "id": ev["id"], "invitados": len(ev["invitados"]), "asistentes": len(ev["asistentes"])})
+
+@app.route("/api/crezco/evento/<evento_id>", methods=["DELETE"])
+def api_crezco_evento_borrar(evento_id):
+    if not _puede("eventos"):
+        return jsonify({"error": "sin permiso"}), 403
+    return jsonify({"ok": crezco.borrar_evento(evento_id)})
+
+@app.route("/api/crezco/comision", methods=["POST"])
+def api_crezco_comision():
+    if not _puede("comisiones"):
+        return jsonify({"error": "sin permiso"}), 403
+    b = request.get_json(silent=True) or {}
+    if not b.get("id"):
+        return jsonify({"error": "falta id"}), 400
+    c = crezco.guardar_comision(b["id"], b.get("estado"), b.get("mes_pago"), b.get("fecha_pago"),
+                                b.get("nota"), _usuario_actual() or "")
+    return jsonify({"ok": True, "comision": c})
 
 @app.route("/api/escritura_publica")
 def api_escritura_publica():
