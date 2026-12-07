@@ -81,6 +81,8 @@ html,body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkM
 .crz-et{display:inline-flex;min-height:22px;align-items:center;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700}
 .crz-et.Convocado{background:var(--mk-inset);color:var(--ink-3)}
 .crz-et.Registrado{background:var(--mk-inset);color:var(--ink-4)}
+.crz-num{border:0;background:var(--brand-soft);color:var(--brand);font:inherit;font-weight:700;min-width:30px;padding:3px 10px;border-radius:999px;cursor:pointer}
+.crz-num:hover{background:var(--brand);color:#fff}
 .crz-et.Visitó{background:#e0f2fe;color:#0369a1}
 .crz-et.Cayó{background:var(--bad-soft);color:var(--mk-bad)}
 html.dark .crz-et.Visitó{background:#0c4a6e;color:#7dd3fc}
@@ -11367,7 +11369,7 @@ function _crzPintar(){
     return `<tr class="crz-row">
       <td><b>${_flEsc(e.nombre)}</b>${modTxt}</td><td>${_crzF(e.fecha)}</td><td>${fN(S.invitados)}</td><td>${e.asistentes?fN(S.asistentes):'—'}</td>
       <td>${e.asistentes?`<div class="crz-pct"><span class="mk-trk"><b style="width:${pc!=null?Math.min(100,pc*100):0}%;background:var(--brand)"></b></span><b>${pc!=null?Math.round(pc*100)+'%':'—'}</b></div>`:'<span class="mk-pill warn" style="min-height:22px;font-size:10.5px">Falta lista de asistentes</span>'}</td>
-      <td>${fN(S.inv_compraron)}</td><td>${e.asistentes?fN(S.asis_compraron):'—'}</td>
+      <td>${S.inv_compraron?`<button type="button" class="crz-num" onclick="crzCompradores('${e.id}','inv')" title="Ver quiénes compraron">${fN(S.inv_compraron)}</button>`:fN(S.inv_compraron)}</td><td>${!e.asistentes?'—':S.asis_compraron?`<button type="button" class="crz-num" onclick="crzCompradores('${e.id}','asis')" title="Ver quiénes compraron">${fN(S.asis_compraron)}</button>`:fN(S.asis_compraron)}</td>
       ${puedeEv?`<td class="xl-no"><button type="button" class="mk-link" onclick="crzEvEditar('${e.id}')">Actualizar listas</button> · <button type="button" class="mk-link" style="color:var(--mk-bad)" onclick="crzEvBorrar('${e.id}')">Borrar</button></td>`:''}
     </tr>`; }).join('');
   const formEv=puedeEv?`<form class="crz-up" id="crz-up" onsubmit="crzEvSubir(event)" style="display:none">
@@ -11422,7 +11424,7 @@ function _crzPintar(){
     <div class="mk-tbl-wrap crz-wrap-scroll"><table class="mk-tbl crz-tbl" id="crz-tbl-per"><thead><tr><th>Nombre</th><th style="display:none">Celular</th><th style="display:none">Proyecto</th><th>Etapa</th><th>Depa separado</th><th>Evento</th><th>Registro Evolta</th><th>Interés</th><th>Último contacto</th><th>Asesor</th></tr></thead><tbody>${filasP||'<tr><td colspan="10" style="text-align:center;color:var(--ink-4);padding:18px">Sin resultados</td></tr>'}</tbody></table></div>
   </div>`;
 
-  const aviso=(puedeEv||puedeCom)&&!C.almacen_persistente?'<div class="crz-aviso">Aviso: los eventos y pagos registrados se guardan en un archivo local. En el servidor publicado hay que configurar un disco permanente para que no se borren al actualizar.</div>':'';
+  const aviso='';
   wrap.innerHTML=aviso+hero+kpis
     +`<div class="mk-row2">${cardFun}${cardEvo}</div>`
     +cardEv
@@ -11465,6 +11467,28 @@ function _crzCharts(P, comAct){
 function crzEtapa(e){ _crzEtapa=e; _crzPintar(); }
 function crzModalidad(m){ _crzMod=m; _crzPintar(); }
 let _crzQT=null;
+// Clic en "Invitados/Asistentes que compraron" de un evento: popup con el detalle
+// (mismo modal del Funnel), respetando el filtro de modalidad.
+function crzCompradores(id, tipo){
+  const e=((_crz&&_crz.eventos)||[]).find(x=>x.id===id); if(!e) return;
+  const filas=(e[tipo==='asis'?'compradores_asis':'compradores_inv']||[]).filter(p=>!_crzMod||p.modalidad===_crzMod)
+    .map(p=>Object.assign({Nombres:p.nombre||''},p));
+  const depas=r=>(r.depas||[]).map(d=>_flProjShort(d.proyecto)+' '+d.depa).join(', ')||'—';
+  const precio=r=>(r.depas||[]).reduce((a,d)=>a+(+d.precio||0),0);
+  const cols=[
+    {label:'Nombre',get:r=>_flEsc(r.nombre||'—')},
+    {label:'Celular',get:r=>_flEsc(r.celular||'—')},
+    {label:'DNI',get:r=>_flEsc(r.dni||'—')},
+    {label:'Modalidad',get:r=>_flEsc(r.modalidad||'—')},
+    {label:'Depa',get:r=>_flEsc(depas(r))},
+    {label:'Precio venta',get:r=>precio(r)?fFull(precio(r)):'—',sortVal:precio,numeric:true},
+    {label:'Fecha venta',get:r=>_crzF(r.fecha_venta),sortVal:r=>r.fecha_venta||''},
+    {label:'Asesor',get:r=>_flEsc(r.asesor||'—')}];
+  const tot=filas.reduce((a,r)=>a+precio(r),0);
+  _abrirModalFunnelEtapa(`${tipo==='asis'?'Asistentes':'Invitados'} que compraron · ${e.nombre} ${_crzF(e.fecha)}${_crzMod?' · '+_crzMod:''}`,
+    {label:'Compraron',val:fN(filas.length),color:'#16a34a'},
+    {label:'Monto vendido',val:tot?fFull(tot):'—',color:'#2563eb'}, filas, cols);
+}
 function crzBuscar(v){ _crzQ=v; clearTimeout(_crzQT); _crzQT=setTimeout(()=>{ _crzPintar(); const i=document.getElementById('crz-q'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length);} },250); }
 
 // ── eventos (solo admin) ──

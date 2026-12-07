@@ -363,6 +363,12 @@ def armar(cache):
         st = {m: {"invitados": 0, "asistentes": 0, "inv_separaron": 0, "inv_compraron": 0,
                   "asis_separaron": 0, "asis_compraron": 0, "asis_leads": 0} for m in MODS}
         mod_de = {}
+        comp_inv, comp_asis = [], []
+
+        def _comprador(p, m, cel=""):
+            return {"nombre": p["nombre"], "celular": p["celular"] or cel, "dni": p["dni"], "modalidad": m,
+                    "asesor": p["asesor"], "fecha_venta": p["compro"],
+                    "depas": [d for d in (p.get("depas") or []) if d.get("estado") == "Venta"]}
         for it in inv:
             m = it.get("modalidad") or "Presencial"
             st[m]["invitados"] += 1
@@ -373,6 +379,8 @@ def armar(cache):
                 p["modalidad"] = m
             st[m]["inv_separaron"] += 1 if p["separo"] else 0
             st[m]["inv_compraron"] += 1 if p["compro"] else 0
+            if p["compro"]:
+                comp_inv.append(_comprador(p, m, it.get("celular") or ""))
         asis_det = []
         for a in asi:
             p = _buscar_o_crear(a)
@@ -384,13 +392,16 @@ def armar(cache):
             st[m]["asis_leads"] += 1 if p["es_lead"] else 0
             st[m]["asis_separaron"] += 1 if p["separo"] else 0
             st[m]["asis_compraron"] += 1 if p["compro"] else 0
+            if p["compro"]:
+                comp_asis.append(_comprador(p, m, a.get("celular") or ""))
             asis_det.append({"nombre": p["nombre"] or a.get("nombre"), "celular": a.get("celular") or p["celular"],
                              "modalidad": m, "separo": bool(p["separo"]), "compro": bool(p["compro"])})
         tot = {k: sum(st[m][k] for m in MODS) for k in st["Presencial"]}
         eventos.append(dict(tot, id=ev["id"], nombre=ev.get("nombre") or "Evento", fecha=fe,
                             pct=(tot["asistentes"] / tot["invitados"]) if tot["invitados"] else None,
                             mod=st, tiene_virtual=st["Virtual"]["invitados"] > 0,
-                            lista_invitados=inv, lista_asistentes=asis_det, actualizado=ev.get("actualizado")))
+                            lista_invitados=inv, lista_asistentes=asis_det,
+                            compradores_inv=comp_inv, compradores_asis=comp_asis, actualizado=ev.get("actualizado")))
 
     # comisiones: una por departamento vendido (las devueltas quedan anuladas)
     comisiones = []
