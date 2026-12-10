@@ -60,6 +60,7 @@ def _leer():
         d = {}
     d.setdefault("eventos", [])
     d.setdefault("comisiones", {})
+    d.setdefault("proyeccion", {})
     return d
 
 
@@ -148,6 +149,7 @@ def leer_lista(archivo):
     c_ape = [c for c in cols if "APELLIDO" in norm[c] and c not in c_nom]
     c_dni = [c for c in cols if re.search(r"DNI|DOCUMENTO", norm[c])]
     c_mod = [c for c in cols if "MODALIDAD" in norm[c]]
+    c_aco = [c for c in cols if "ACOMPA" in norm[c]]
     c_cel = [c for c in cols if c not in c_dni and any(k in norm[c] for k in ("CEL", "TEL", "MOVIL", "WHATS", "NUMERO", "FONO"))]
     if not c_nom and not c_cel and len(cols) >= 2:
         c_nom, c_cel = [cols[0]], [cols[1]]
@@ -163,7 +165,8 @@ def leer_lista(archivo):
             continue
         vistos.add(clave)
         mod = "Virtual" if any("VIRTUAL" in _sin_tildes(_txt(r[c]).upper()) for c in c_mod) else "Presencial"
-        out.append({"nombre": _titulo(nombre), "celular": cel, "dni": dni, "modalidad": mod})
+        aco = next((int(_num(r[c])) for c in c_aco if _num(r[c]) > 0), 0)
+        out.append({"nombre": _titulo(nombre), "celular": cel, "dni": dni, "modalidad": mod, "acomp": aco})
     return out
 
 
@@ -212,6 +215,20 @@ def guardar_comision(cid, estado=None, mes_pago=None, fecha_pago=None, nota=None
         c["por"] = usuario
         _escribir(d)
         return c
+
+
+def guardar_proyeccion(pid, mes, usuario=""):
+    """Mes en que se espera que una separación vigente pase a venta y genere la
+    comisión (YYYY-MM). Vacío = sin mes proyectado."""
+    with _lock:
+        d = _leer()
+        x = d["proyeccion"].setdefault(pid, {})
+        x["mes"] = mes if re.match(r"^\d{4}-\d{2}$", mes or "") else ""
+        x["sig_mes"] = bool(x["mes"])
+        x["actualizado"] = _ahora()
+        x["por"] = usuario
+        _escribir(d)
+        return x
 
 
 # ── armado de los datos de la sección ─────────────────────────
@@ -332,11 +349,22 @@ def armar(cache):
             p["separo"] = ""
         if p["cayo"] == "0000-00-00":
             p["cayo"] = ""
+    # Financiamiento (hipotecario, directo, ahorro, contado...): solo lo trae el
+    # reporte de Ventas, que arranca en la minuta; las separaciones todavía no lo tienen.
+    fin = {}
+    for r in (cache.get("ventas") or []) + (cache.get("ventas_devueltas") or []):
+        tipo = _txt(r.get("TipoFinanciamiento"))
+        if tipo:
+            k = (_txt(r.get("Proyecto")).upper(), re.sub(r"\.0+$", "", _txt(r.get("NroInmueble"))), _dni(r.get("NroDocumentoTitular")))
+            fin[k] = (tipo, _txt(r.get("EntidadFinanciamiento")))
+    for x in separaciones:
+        f = fin.get((_txt(x["proyecto"]).upper(), re.sub(r"\.0+$", "", _txt(x["depa"])), x["dni"]))
+        x["financiamiento"], x["entidad"] = f if f else ("", "")
     separaciones.sort(key=lambda x: x["fecha_sep"] or "", reverse=True)
     for x in separaciones:  # cada persona lleva sus depas separados (se ven en "Tu comunidad")
         p = personas.get(x["dni"]) if x["dni"] else None
         if p is not None:
-            p.setdefault("depas", []).append({k: x.get(k) for k in ("proyecto", "depa", "fecha_sep", "estado", "cambio", "precio")})
+            p.setdefault("depas", []).append({k: x.get(k) for k in ("proyecto", "depa", "fecha_sep", "estado", "cambio", "precio", "financiamiento", "entidad")})
 
     # índices para cruzar las listas de eventos
     por_cel, por_tok = {}, []
@@ -379,9 +407,10 @@ def armar(cache):
         inv, asi = ev.get("invitados") or [], ev.get("asistentes") or []
         fe = ev.get("fecha") or ""
         st = {m: {"invitados": 0, "asistentes": 0, "inv_separaron": 0, "inv_compraron": 0,
-                  "asis_separaron": 0, "asis_compraron": 0, "asis_leads": 0} for m in MODS}
+                  "asis_separaron": 0, "asis_compraron": 0, "asis_leads": 0,
+                  "sep_depas": 0, "comp_depas": 0, "acomp": 0} for m in MODS}
         mod_de = {}
-        comp_inv, comp_asis = [], []
+        comp_inv, comp_asis, sep_inv = [], [], []
 
         def _comprador(p, m, cel=""):
             return {"nombre": p["nombre"], "celular": p["celular"] or cel, "dni": p["dni"], "modalidad": m,
@@ -392,6 +421,8 @@ def armar(cache):
             st[m]["invitados"] += 1
             p = _buscar_o_crear(it)
             mod_de[id(p)] = m
+            if m not in p.setdefault("modalidades", []):
+                p["modalidades"].append(m)
             _min(p, "convocado", fe)
             if not p["modalidad"] or m == "Presencial":
                 p["modalidad"] = m
@@ -399,6 +430,12 @@ def armar(cache):
             st[m]["inv_compraron"] += 1 if p["compro"] else 0
             if p["compro"]:
                 comp_inv.append(_comprador(p, m, it.get("celular") or ""))
+            # Separaciones y ventas del evento, contadas por DEPA (de los invitados)
+            ds = p.get("depas") or []
+            if ds:
+                st[m]["sep_depas"] += len(ds)
+                st[m]["comp_depas"] += sum(1 for d in ds if d.get("estado") == "Venta")
+                sep_inv.append(dict(_comprador(p, m, it.get("celular") or ""), depas=ds))
         asis_det = []
         for a in asi:
             p = _buscar_o_crear(a)
@@ -407,19 +444,22 @@ def armar(cache):
             _min(p, "convocado", fe)
             p["modalidad"] = p["modalidad"] or m
             st[m]["asistentes"] += 1
+            st[m]["acomp"] += int(a.get("acomp") or 0)
+            if m not in p.setdefault("modalidades", []):
+                p["modalidades"].append(m)
             st[m]["asis_leads"] += 1 if p["es_lead"] else 0
             st[m]["asis_separaron"] += 1 if p["separo"] else 0
             st[m]["asis_compraron"] += 1 if p["compro"] else 0
             if p["compro"]:
                 comp_asis.append(_comprador(p, m, a.get("celular") or ""))
             asis_det.append({"nombre": p["nombre"] or a.get("nombre"), "celular": a.get("celular") or p["celular"],
-                             "modalidad": m, "separo": bool(p["separo"]), "compro": bool(p["compro"])})
+                             "modalidad": m, "acomp": int(a.get("acomp") or 0), "separo": bool(p["separo"]), "compro": bool(p["compro"])})
         tot = {k: sum(st[m][k] for m in MODS) for k in st["Presencial"]}
         eventos.append(dict(tot, id=ev["id"], nombre=ev.get("nombre") or "Evento", fecha=fe,
                             pct=(tot["asistentes"] / tot["invitados"]) if tot["invitados"] else None,
                             mod=st, tiene_virtual=st["Virtual"]["invitados"] > 0,
                             lista_invitados=inv, lista_asistentes=asis_det,
-                            compradores_inv=comp_inv, compradores_asis=comp_asis, actualizado=ev.get("actualizado")))
+                            compradores_inv=comp_inv, compradores_asis=comp_asis, separados_inv=sep_inv, actualizado=ev.get("actualizado")))
 
     # comisiones: una por departamento vendido (las devueltas quedan anuladas)
     comisiones = []
@@ -459,15 +499,15 @@ def armar(cache):
             etapa = "Cayó"
         elif p["separo"] or p.get("tiene_sep"):
             etapa = "Separó"
-        elif p["es_lead"] and p["convocado"]:
-            etapa = "Potencial"     # convocado a un evento y registrado en Evolta
+        elif p["es_lead"] and (p["interes"] or p["ultimo"]):
+            etapa = "Potencial"     # en Evolta y algún asesor lo trabajó (nivel de interés o último contacto)
         elif p["asistio"]:
             etapa = "Visitó"
         elif p["convocado"]:
             etapa = "Convocado"
         else:
             etapa = "Registrado"    # prospecto Inversifica en Evolta que no fue convocado
-        lista.append(dict(p, etapa=etapa))
+        lista.append(dict(p, etapa=etapa, trabajado=bool(p["es_lead"] and (p["interes"] or p["ultimo"]))))
     lista.sort(key=lambda p: (p["compro"] or p["separo"] or p["asistio"] or p["convocado"] or p["registro"] or ""), reverse=True)
 
     # Calculadora de comisiones: depas DISPONIBLES (sin bloqueados) de Helio y Orué,
@@ -489,11 +529,28 @@ def armar(cache):
             "lista": round(_num(r.get("PrecioLista")), 2),
         })
 
+    # Proyección: cada separación VIGENTE es una comisión que podría venir
+    proyeccion = []
+    for x in separaciones:
+        if x["estado"] != "Vigente":
+            continue
+        pid = "P|" + x["proyecto"] + "|" + _txt(x["depa"])
+        g = guardado["proyeccion"].get(pid) or {}
+        sin_igv, base, igv, total = calc_comision(x["precio"] or 0)
+        proyeccion.append({"id": pid, "cliente": x["cliente"], "proyecto": x["proyecto"], "depa": x["depa"],
+                           "fecha_sep": x["fecha_sep"], "precio": x["precio"], "asesor": x["asesor"],
+                           "financiamiento": x.get("financiamiento", ""),
+                           "comision": round(total, 2),
+                           # por defecto, el mes siguiente (como el mes de pago de las ventas)
+                           "mes": g["mes"] if "mes" in g else _mes_siguiente(_ahora()[:10]),
+                           "actualizado": g.get("actualizado", ""), "por": g.get("por", "")})
+
     return {
         "disponibles": disponibles,
         "canal": CANAL, "pct_comision": PCT_COMISION, "igv_venta": IGV_VENTA, "igv_comision": IGV_COMISION,
         "proyectos": list(PROYECTOS),
         "personas": lista, "eventos": eventos, "comisiones": comisiones, "separaciones": separaciones,
+        "proyeccion": proyeccion,
         "updated_at": cache.get("updated_at"),
         "almacen_persistente": bool(os.getenv("CREZCO_DATA_PATH") or os.getenv("PRICING_CONFIG_PATH")),
     }

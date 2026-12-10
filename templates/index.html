@@ -11585,10 +11585,11 @@ function _crzPintar(){
   // Convocados y Visitas salen de las listas de los eventos (Excel), Potenciales de
   // Evolta, Separaciones y Ventas del Stock/Ventas de Evolta. La modalidad aplica a
   // convocados y visitas.
-  const modOk=p=>!_crzMod || p.modalidad===_crzMod;
+  const modOk=p=>!_crzMod || (p.modalidades&&p.modalidades.length ? p.modalidades.includes(_crzMod) : p.modalidad===_crzMod);
   const conv=P.filter(p=>p.convocado && enR(p.convocado) && modOk(p));
   const vis=P.filter(p=>p.asistio && enR(p.asistio) && modOk(p));
-  const pot=P.filter(p=>p.es_lead && p.convocado && enR(p.registro) && modOk(p));
+  // Potencial = está en Evolta y algún asesor lo trabajó (nivel de interés o último contacto)
+  const pot=P.filter(p=>p.trabajado && enR(p.registro) && modOk(p));
   const SEP=(C.separaciones||[]).filter(x=>!R.on || R.en(x.fecha_sep));
   const sepN=SEP.length, venN=SEP.filter(x=>x.estado==='Venta').length, caiN=SEP.filter(x=>x.estado==='Cayó').length, vigN=SEP.filter(x=>x.estado==='Vigente').length;
   const hayAsis=(C.eventos||[]).some(e=>e.asistentes>0);
@@ -11609,6 +11610,7 @@ function _crzPintar(){
   const _evS=e=>_crzMod?e.mod[_crzMod]:e;   // números del evento según la modalidad elegida
   const ev=evTodos.filter(e=>!_crzMod||_evS(e).invitados||_evS(e).asistentes);
   const inv=ev.reduce((a,e)=>a+_evS(e).invitados,0), asi=ev.reduce((a,e)=>a+_evS(e).asistentes,0);
+  const acoN=ev.reduce((a,e)=>a+(_evS(e).acomp||0),0);   // acompañantes de los asistentes (columna del Excel)
 
   const hero=`<div class="crz-hero">
     <div class="h-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg></div>
@@ -11622,15 +11624,15 @@ function _crzPintar(){
   const kpi=(l,v,sub,dot)=>`<div class="mk-kpi"><div class="k-l"><span class="mk-dot" style="background:${dot}"></span>${l}</div><div class="k-v">${v}</div><div class="k-s">${sub}</div></div>`;
   const kpis=`<div class="mk-kpis">
     ${kpi('Convocados',fN(conv.length),'invitados a los eventos'+(_crzMod?' · '+_crzMod.toLowerCase():''),'#94a3b8')}
-    ${kpi('Visitas',hayAsis?fN(vis.length):'—',hayAsis?_crzPct(vis.length,conv.length)+' de los convocados llegó':'falta subir quiénes asistieron','#60a5fa')}
-    ${kpi('Potenciales',fN(pot.length),'convocados registrados en Evolta','#2563eb')}
-    ${kpi('Separaciones',fN(sepN),`${fN(vigN)} vigentes · ${fN(caiN)} caída${caiN===1?'':'s'}`,'#f59e0b')}
+    ${kpi('Visitas',hayAsis?fN(vis.length):'—',hayAsis?_crzPct(vis.length,conv.length)+' de los convocados llegó'+(acoN?` · +${fN(acoN)} acompañante${acoN===1?'':'s'} (${fN(vis.length+acoN)} personas)`:''):'falta subir quiénes asistieron','#60a5fa')}
+    ${kpi('Potenciales',fN(pot.length),'en Evolta y trabajados por un asesor','#2563eb')}
+    ${kpi('Separaciones',fN(sepN),`${fN(vigN)} vigente${vigN===1?'':'s'} · ${fN(venN)} vendida${venN===1?'':'s'} · ${fN(caiN)} caída${caiN===1?'':'s'}`,'#f59e0b')}
     ${kpi('Ventas',fN(venN),_crzPct(venN,sepN)+' de las separaciones','#16a34a')}
   </div>`;
 
   // funnel
   const etapas=[['Convocados','Invitados a eventos',conv.length,'#94a3b8'],['Visitas','Llegaron al evento',hayAsis?vis.length:null,'#60a5fa'],
-    ['Potenciales','Convocados registrados en Evolta',pot.length,'#2563eb'],['Separaciones','Separaron depa',sepN,'#f59e0b'],['Ventas','Firmaron minuta',venN,'#16a34a']];
+    ['Potenciales','En Evolta y trabajados por un asesor',pot.length,'#2563eb'],['Separaciones','Separaron depa',sepN,'#f59e0b'],['Ventas','Firmaron minuta',venN,'#16a34a']];
   const mx=Math.max(1,...etapas.map(e=>e[2]||0));
   const fun=etapas.map((e,k)=>{
     const prev=k?etapas[k-1][2]:null;
@@ -11652,9 +11654,9 @@ function _crzPintar(){
   const filasEv=ev.map(e=>{ const S=_evS(e), pc=S.invitados?S.asistentes/S.invitados:null;
     const modTxt=!_crzMod&&e.tiene_virtual?`<div style="font-size:11px;color:var(--ink-4);margin-top:2px">${fN(e.mod.Presencial.invitados)} presencial · ${fN(e.mod.Virtual.invitados)} virtual</div>`:'';
     return `<tr class="crz-row">
-      <td><b>${_flEsc(e.nombre)}</b>${modTxt}</td><td>${_crzF(e.fecha)}</td><td>${fN(S.invitados)}</td><td>${e.asistentes?fN(S.asistentes):'—'}</td>
+      <td><b>${_flEsc(e.nombre)}</b>${modTxt}</td><td>${_crzF(e.fecha)}</td><td>${fN(S.invitados)}</td><td>${e.asistentes?fN(S.asistentes)+(S.acomp?`<div style="font-size:11px;color:var(--ink-4);margin-top:2px">+${fN(S.acomp)} acompañante${S.acomp===1?'':'s'}</div>`:''):'—'}</td>
       <td>${e.asistentes?`<div class="crz-pct"><span class="mk-trk"><b style="width:${pc!=null?Math.min(100,pc*100):0}%;background:var(--brand)"></b></span><b>${pc!=null?Math.round(pc*100)+'%':'—'}</b></div>`:'<span class="mk-pill warn" style="min-height:22px;font-size:10.5px">Falta lista de asistentes</span>'}</td>
-      <td>${S.inv_compraron?`<button type="button" class="crz-num" onclick="crzCompradores('${e.id}','inv')" title="Ver quiénes compraron">${fN(S.inv_compraron)}</button>`:fN(S.inv_compraron)}</td><td>${!e.asistentes?'—':S.asis_compraron?`<button type="button" class="crz-num" onclick="crzCompradores('${e.id}','asis')" title="Ver quiénes compraron">${fN(S.asis_compraron)}</button>`:fN(S.asis_compraron)}</td>
+      <td>${S.sep_depas?`<button type="button" class="crz-num" onclick="crzSeparados('${e.id}')" title="Ver las separaciones">${fN(S.sep_depas)}</button>`:fN(S.sep_depas||0)}</td><td>${S.comp_depas?`<button type="button" class="crz-num" onclick="crzCompradores('${e.id}','inv')" title="Ver quiénes compraron">${fN(S.comp_depas)}</button>`:fN(S.comp_depas||0)}</td>
       ${puedeEv?`<td class="xl-no"><button type="button" class="mk-link" onclick="crzEvEditar('${e.id}')">Actualizar listas</button> · <button type="button" class="mk-link" style="color:var(--mk-bad)" onclick="crzEvBorrar('${e.id}')">Borrar</button></td>`:''}
     </tr>`; }).join('');
   const formEv=puedeEv?`<form class="crz-up" id="crz-up" onsubmit="crzEvSubir(event)" style="display:none">
@@ -11669,7 +11671,7 @@ function _crzPintar(){
   const cardEv=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Eventos</h3><p>Invitados por Crezco vs. los que llegaron${_crzMod?' · solo '+_crzMod.toLowerCase():''} · ${asi?`${fN(asi)} de ${fN(inv)} invitados asistieron (${_crzPct(asi,inv)})`:`${fN(inv)} invitados en ${ev.length} evento${ev.length===1?'':'s'} · falta subir quiénes asistieron`}</p></div>
       <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${ev.length?`<button type="button" class="mk-btn" onclick="_exportarTablaExcel('#crz-tbl-ev','Crezco_Eventos','Crezco · Eventos',document.getElementById('crz-sub').textContent)">↓ Excel</button>`:''}${puedeEv?`<button type="button" class="mk-btn pri" style="min-height:32px" onclick="crzEvNuevo()">+ Subir evento</button>`:''}</div></div>
     ${formEv}
-    ${ev.length?`<div class="mk-tbl-wrap"><table class="mk-tbl crz-tbl" id="crz-tbl-ev"><thead><tr><th>Evento</th><th>Fecha</th><th>Invitados</th><th>Asistentes</th><th>% Participación</th><th>Invitados que compraron</th><th>Asistentes que compraron</th>${puedeEv?'<th></th>':''}</tr></thead><tbody>${filasEv}</tbody></table></div>`
+    ${ev.length?`<div class="mk-tbl-wrap"><table class="mk-tbl crz-tbl" id="crz-tbl-ev"><thead><tr><th>Evento</th><th>Fecha</th><th>Invitados</th><th>Asistentes</th><th>% Participación</th><th title="Depas separados por los invitados del evento (vigentes, vendidos y caídos)">Separaciones</th><th title="Depas vendidos a los invitados del evento">Compraron</th>${puedeEv?'<th></th>':''}</tr></thead><tbody>${filasEv}</tbody></table></div>`
       :`<div style="padding:10px 20px 22px;color:var(--ink-3);font-size:13px">Aún no hay eventos${R.on?' en este período':''}.${puedeEv?' Usa “+ Subir evento” para cargar el Excel de invitados y el de asistentes.':''}</div>`}
   </div>`;
 
@@ -11681,7 +11683,7 @@ function _crzPintar(){
       <div class="mk-tile"><div class="t-l">Por pagar</div><div class="t-v" style="color:var(--mk-gold-ink)">${_crzS(pen)}</div><div class="t-s">${comAct.filter(c=>c.estado!=='Pagada').length} comisiones</div></div>
       <div class="mk-tile"><div class="t-l">A pagar este mes</div><div class="t-v">${_crzS(esteMes)}</div><div class="t-s">${_crzMesTxt(hoyYM)}</div></div>
     </div>`;
-  const cardProy=`<div class="mk-card" style="flex:1 1 380px"><div class="mk-card-hd"><div><h3>Comisiones proyectadas por mes</h3><p>Según el mes de pago de cada venta (por defecto, el mes siguiente a la venta)</p></div></div><div class="crz-ch"><canvas id="crz-ch-com"></canvas></div></div>`;
+  const cardProy=`<div class="mk-card" style="flex:1 1 380px"><div class="mk-card-hd"><div><h3>Comisiones proyectadas por mes</h3><p>Según el mes de pago de cada venta (por defecto, el mes siguiente a la venta) · en azul, las separaciones con mes proyectado</p></div></div><div class="crz-ch"><canvas id="crz-ch-com"></canvas></div></div>`;
   const cardRes=`<div class="mk-card crz-res" style="flex:1 1 380px"><div class="mk-card-hd"><div><h3>Resumen de comisiones</h3><p>1.5% del precio de venta sin IGV, más el IGV de la comisión · Helio y Orué</p></div></div>${tiles}</div>`;
   const filasCom=(C.comisiones||[]).map(c=>`<tr class="crz-row" data-id="${_flEsc(c.id)}"${puedeCom&&c.estado!=='Anulada'?` onclick="crzComEditar(this)" style="cursor:pointer" title="Clic para registrar el pago"`:''}>
       <td><b>${_flEsc(c.cliente)}</b></td><td>${_flEsc(_flProjShort(c.proyecto))}</td><td>${_flEsc(c.depa)}</td><td>${_crzF(c.fecha_venta)}</td>
@@ -11692,6 +11694,17 @@ function _crzPintar(){
       <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#crz-tbl-com','Crezco_Comisiones','Crezco · Comisiones',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
     ${(C.comisiones||[]).length?`<div class="mk-tbl-wrap"><table class="mk-tbl crz-tbl" id="crz-tbl-com"><thead><tr><th>Cliente</th><th>Proyecto</th><th>Dpto.</th><th>Fecha venta</th><th>Precio venta</th><th>Comisión</th><th>Mes de pago</th><th>Estado</th><th>Fecha pago</th><th>Nota</th></tr></thead><tbody>${filasCom}</tbody></table></div>`
       :'<div style="padding:10px 20px 22px;color:var(--ink-3);font-size:13px">Todavía no hay ventas de la comunidad.</div>'}
+  </div>`;
+  // Proyección: separaciones vigentes = comisiones que vendrían; se marca si se espera para el mes siguiente
+  const PR=C.proyeccion||[], prTot=PR.reduce((a,x)=>a+x.comision,0), prSig=PR.filter(x=>x.mes), prSigTot=prSig.reduce((a,x)=>a+x.comision,0);
+  const filasPr=PR.map(x=>`<tr class="crz-row" data-id="${_flEsc(x.id)}"${puedeCom?` onclick="crzProyEditar(this)" style="cursor:pointer" title="Clic para cambiar el mes proyectado"`:''}>
+      <td><b>${_flEsc(x.cliente)}</b></td><td>${_flEsc(_flProjShort(x.proyecto))}</td><td>${_flEsc(x.depa)}</td><td>${_crzF(x.fecha_sep)}</td>
+      <td class="r">${_crzS(x.precio)}</td><td class="r"><b>${fFull(x.comision)}</b></td><td>${_flEsc(x.financiamiento||'—')}</td><td>${_flEsc(x.asesor||'—')}</td>
+      <td>${x.mes?_crzMesTxt(x.mes):'—'}</td></tr>`).join('');
+  const cardPr=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Proyección · separaciones vigentes</h3><p>Comisión que generaría cada separación si pasa a venta · <b>${_crzS(prTot)}</b> en ${fN(PR.length)} separaci${PR.length===1?'ón':'ones'} · con mes: <b>${_crzS(prSigTot)}</b> (${fN(prSig.length)})${puedeCom?' · <b>clic en una fila para cambiar el mes proyectado</b>':''}</p></div>
+      <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#crz-tbl-pr','Crezco_Proyeccion','Crezco · Proyección de comisiones',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
+    ${PR.length?`<div class="mk-tbl-wrap"><table class="mk-tbl crz-tbl" id="crz-tbl-pr"><thead><tr><th>Cliente</th><th>Proyecto</th><th>Dpto.</th><th>Fecha separación</th><th>Precio venta</th><th>Comisión proyectada</th><th>Financiamiento</th><th>Asesor</th><th>Mes proyectado</th></tr></thead><tbody>${filasPr}</tbody></table></div>`
+      :'<div style="padding:10px 20px 22px;color:var(--ink-3);font-size:13px">No hay separaciones vigentes.</div>'}
   </div>`;
 
   // comunidad
@@ -11704,13 +11717,16 @@ function _crzPintar(){
   const q=_crzQ.toLowerCase();
   const lista=P.filter(p=>(!_crzEtapa||enEtapa(p,_crzEtapa)) && (!q || (p.nombre||'').toLowerCase().includes(q) || (p.celular||'').includes(q) || (p.dni||'').includes(q)));
   const _depasTxt=p=>(p.depas||[]).map(d=>`<div style="white-space:nowrap">${_flEsc(_flProjShort(d.proyecto))} ${_flEsc(d.depa)} · <span class="crz-et ${d.estado==='Venta'?'Compró':d.estado==='Cayó'?'Cayó':'Separó'}" style="min-height:18px;font-size:10.5px">${d.estado==='Venta'?'Vendido':d.estado==='Cayó'?(d.cambio?'Cayó · cambió de depa':'Cayó'):'Separado'}</span> <small style="color:var(--ink-4)">${_crzF(d.fecha_sep)}</small></div>`).join('')||'—';
-  const filasP=lista.map(p=>`<tr><td><b>${_flEsc(p.nombre||'—')}</b><div style="font-size:11px;color:var(--ink-4);margin-top:2px">${[p.celular,p.proyecto?_flProjShort(p.proyecto):''].filter(Boolean).map(_flEsc).join(' · ')||'&nbsp;'}</div></td><td class="xl-hide" style="display:none">${_flEsc(p.celular||'')}</td><td class="xl-hide" style="display:none">${_flEsc(p.proyecto?_flProjShort(p.proyecto):'')}</td><td><span class="crz-et ${p.etapa}">${p.etapa}</span></td><td style="text-align:left">${_depasTxt(p)}</td>
+  // Financiamiento de cada depa (del reporte de Ventas: aparece desde la minuta)
+  const _finTxt=p=>{ const ds=(p.depas||[]).filter(d=>d.estado!=='Cayó'); if(!ds.length) return '<span style="color:var(--ink-4)">—</span>';
+    return ds.map(d=>d.financiamiento?`<div style="white-space:nowrap">${_flEsc(d.financiamiento)}${d.entidad?`<small style="display:block;color:var(--ink-4)">${_flEsc(d.entidad)}</small>`:''}</div>`:`<div style="color:var(--ink-4);white-space:nowrap" title="El tipo de financiamiento aparece en el reporte de Ventas cuando se firma la minuta">Aún sin minuta</div>`).join(''); };
+  const filasP=lista.map(p=>`<tr><td><b>${_flEsc(p.nombre||'—')}</b><div style="font-size:11px;color:var(--ink-4);margin-top:2px">${[p.celular,p.proyecto?_flProjShort(p.proyecto):''].filter(Boolean).map(_flEsc).join(' · ')||'&nbsp;'}</div></td><td class="xl-hide" style="display:none">${_flEsc(p.celular||'')}</td><td class="xl-hide" style="display:none">${_flEsc(p.proyecto?_flProjShort(p.proyecto):'')}</td><td><span class="crz-et ${p.etapa}">${p.etapa}</span></td><td style="text-align:left">${_depasTxt(p)}</td><td style="text-align:left">${_finTxt(p)}</td>
       <td>${p.asistio?'Asistió '+_crzF(p.asistio):p.convocado?'Invitado '+_crzF(p.convocado):'—'}</td><td>${_crzF(p.registro)}</td><td>${_flEsc(p.interes||'—')}</td><td>${_crzF(p.ultimo)}</td><td>${_flEsc(p.asesor||'—')}</td></tr>`).join('');
   const seg=`<div class="mk-seg"><button type="button" class="${!_crzEtapa?'on':''}" onclick="crzEtapa('')">Todos ${fN(P.length)}</button>${ETS.map(e=>`<button type="button" class="${_crzEtapa===e?'on':''}" onclick="crzEtapa('${e}')"${DEP_EST[e]?' title="Cuenta depas, no personas"':''}>${e} ${fN(cnt[e])}</button>`).join('')}</div>`;
   const cardCom2=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Tu comunidad</h3><p>Cada persona, la etapa en la que va y sus separaciones · ${fN(sepN)} separaciones: ${fN(vigN)} vigentes, ${fN(venN)} vendidas, ${fN(caiN)} caídas</p></div>
       <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#crz-tbl-per','Crezco_Comunidad','Crezco · Comunidad',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
     <div class="crz-tools">${seg}<input type="search" placeholder="Buscar nombre, celular o DNI" value="${_flEsc(_crzQ)}" oninput="crzBuscar(this.value)" id="crz-q"></div>
-    <div class="mk-tbl-wrap crz-wrap-scroll"><table class="mk-tbl crz-tbl" id="crz-tbl-per"><thead><tr><th>Nombre</th><th style="display:none">Celular</th><th style="display:none">Proyecto</th><th>Etapa</th><th>Depa separado</th><th>Evento</th><th>Registro Evolta</th><th>Interés</th><th>Último contacto</th><th>Asesor</th></tr></thead><tbody>${filasP||'<tr><td colspan="10" style="text-align:center;color:var(--ink-4);padding:18px">Sin resultados</td></tr>'}</tbody></table></div>
+    <div class="mk-tbl-wrap crz-wrap-scroll"><table class="mk-tbl crz-tbl" id="crz-tbl-per"><thead><tr><th>Nombre</th><th style="display:none">Celular</th><th style="display:none">Proyecto</th><th>Etapa</th><th>Depa separado</th><th>Financiamiento</th><th>Evento</th><th>Registro Evolta</th><th>Interés</th><th>Último contacto</th><th>Asesor</th></tr></thead><tbody>${filasP||'<tr><td colspan="11" style="text-align:center;color:var(--ink-4);padding:18px">Sin resultados</td></tr>'}</tbody></table></div>
   </div>`;
 
   const aviso='';
@@ -11718,7 +11734,7 @@ function _crzPintar(){
     +`<div class="mk-row2">${cardFun}${cardEvo}</div>`
     +cardEv
     +`<div class="mk-row2">${cardRes}${cardProy}</div>`
-    +cardCom+cardCom2;
+    +cardCom+cardPr+cardCom2;
   _crzCharts(P, comAct);
   if(document.activeElement && document.activeElement.id!=='crz-q' && _crzQ){ /* no-op */ }
 }
@@ -11729,7 +11745,7 @@ function _crzCharts(P, comAct){
   const meses=new Set();
   const add=(m,f)=>{ if(f && (!R.on||R.en(f))) { meses.add(f.slice(0,7)); m[f.slice(0,7)]=(m[f.slice(0,7)]||0)+1; } };
   const Cv={},Vi={},Po={},V={};
-  P.forEach(p=>{ const mOk=!_crzMod||p.modalidad===_crzMod; if(mOk){ add(Cv,p.convocado); add(Vi,p.asistio); } if(p.es_lead && p.convocado && mOk) add(Po,p.registro); add(V,p.compro); });
+  P.forEach(p=>{ const mOk=!_crzMod||p.modalidad===_crzMod; if(mOk){ add(Cv,p.convocado); add(Vi,p.asistio); } if(p.trabajado && mOk) add(Po,p.registro); add(V,p.compro); });
   const ms=[...meses].sort().slice(-12);
   const dark=document.documentElement.classList.contains('dark');
   const grid=dark?'#334155':'#f1f5f9';
@@ -11743,12 +11759,14 @@ function _crzCharts(P, comAct){
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:grid},ticks:{precision:0}}}}});
   const mp={};
   comAct.forEach(c=>{ const k=c.mes_pago||'Sin mes'; mp[k]=mp[k]||{p:0,n:0}; mp[k][c.estado==='Pagada'?'p':'n']+=c.comision; });
+  const prM={}; ((_crz&&_crz.proyeccion)||[]).forEach(x=>{ if(x.mes){ prM[x.mes]=(prM[x.mes]||0)+x.comision; if(!mp[x.mes]) mp[x.mes]={p:0,n:0}; } });
   const km=Object.keys(mp).sort();
   const el2=document.getElementById('crz-ch-com');
   if(_crzChCom){ _crzChCom.destroy(); _crzChCom=null; }
   if(el2) _crzChCom=new Chart(el2,{type:'bar',data:{labels:km.map(_crzMesTxt),datasets:[
       {label:'Pagada',data:km.map(k=>Math.round(mp[k].p)),backgroundColor:'#16a34a',borderRadius:6,maxBarThickness:46,stack:'c'},
-      {label:'Por pagar',data:km.map(k=>Math.round(mp[k].n)),backgroundColor:'#f59e0b',borderRadius:6,maxBarThickness:46,stack:'c'}]},
+      {label:'Por pagar',data:km.map(k=>Math.round(mp[k].n)),backgroundColor:'#f59e0b',borderRadius:6,maxBarThickness:46,stack:'c'},
+      {label:'Proyectada (separaciones)',data:km.map(k=>Math.round(prM[k]||0)),backgroundColor:'rgba(37,99,235,.35)',borderColor:'#2563eb',borderWidth:1,borderDash:[4,3],borderRadius:6,maxBarThickness:46,stack:'c'}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:x=>x.dataset.label+': '+_crzS(x.raw)}}},
       scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:grid},ticks:{callback:v=>_crzS(v)}}}}});
 }
@@ -11777,6 +11795,25 @@ function crzCompradores(id, tipo){
   _abrirModalFunnelEtapa(`${tipo==='asis'?'Asistentes':'Invitados'} que compraron · ${e.nombre} ${_crzF(e.fecha)}${_crzMod?' · '+_crzMod:''}`,
     {label:'Compraron',val:fN(filas.length),color:'#16a34a'},
     {label:'Monto vendido',val:tot?fFull(tot):'—',color:'#2563eb'}, filas, cols);
+}
+// Clic en "Separaciones" de un evento: cada depa separado por sus invitados, con su estado
+function crzSeparados(id){
+  const e=((_crz&&_crz.eventos)||[]).find(x=>x.id===id); if(!e) return;
+  const filas=[]; (e.separados_inv||[]).filter(p=>!_crzMod||p.modalidad===_crzMod).forEach(p=>(p.depas||[]).forEach(d=>filas.push(Object.assign({Nombres:p.nombre||''},p,{d}))));
+  const est=d=>d.estado==='Venta'?'Vendido':d.estado==='Cayó'?'Cayó':'Separado';
+  const cols=[
+    {label:'Nombre',get:r=>_flEsc(r.nombre||'—')},
+    {label:'Celular',get:r=>_flEsc(r.celular||'—')},
+    {label:'Modalidad',get:r=>_flEsc(r.modalidad||'—')},
+    {label:'Depa',get:r=>_flEsc(_flProjShort(r.d.proyecto)+' '+r.d.depa)},
+    {label:'Estado',get:r=>`<span class="crz-et ${r.d.estado==='Venta'?'Compró':r.d.estado==='Cayó'?'Cayó':'Separó'}">${est(r.d)}</span>`,sortVal:r=>est(r.d)},
+    {label:'Fecha separación',get:r=>_crzF(r.d.fecha_sep),sortVal:r=>r.d.fecha_sep||''},
+    {label:'Precio',get:r=>+r.d.precio?fFull(+r.d.precio):'—',sortVal:r=>+r.d.precio||0,numeric:true},
+    {label:'Asesor',get:r=>_flEsc(r.asesor||'—')}];
+  const vend=filas.filter(r=>r.d.estado==='Venta').length;
+  _abrirModalFunnelEtapa(`Separaciones · ${e.nombre} ${_crzF(e.fecha)}${_crzMod?' · '+_crzMod:''}`,
+    {label:'Separaciones',val:fN(filas.length),color:'#f59e0b'},
+    {label:'Vendidas',val:fN(vend),color:'#16a34a'}, filas, cols);
 }
 function crzBuscar(v){ _crzQ=v; clearTimeout(_crzQT); _crzQT=setTimeout(()=>{ _crzPintar(); const i=document.getElementById('crz-q'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length);} },250); }
 
@@ -11827,6 +11864,29 @@ function crzComEditar(tr){
     </form></td>`;
   tr.after(row);
   row.querySelector('select').onchange=e=>{ const fp=row.querySelector('[name=fecha_pago]'); if(e.target.value==='Pagada' && !fp.value) fp.value=new Date().toISOString().slice(0,10); };
+}
+// Proyección: mes en que se espera que una separación vigente pase a venta
+function crzProyEditar(tr){
+  document.querySelectorAll('#crz-tbl-pr tr.crz-edit').forEach(x=>x.remove());
+  const id=tr.dataset.id, x=(_crz.proyeccion||[]).find(p=>p.id===id); if(!x) return;
+  if(_crzEdit===id){ _crzEdit=null; return; }
+  _crzEdit=id;
+  const row=document.createElement('tr'); row.className='crz-edit xl-skip';
+  row.innerHTML=`<td colspan="9"><form class="crz-edit-f" onsubmit="event.preventDefault();crzProySet('${_flEsc(id)}',this.mes.value,this)">
+      <label>Mes proyectado<input type="month" name="mes" value="${x.mes||''}"></label>
+      <button type="submit" class="mk-btn pri">Guardar</button>
+      <button type="button" class="mk-btn" onclick="this.closest('tr').remove();_crzEdit=null">Cancelar</button>
+      ${x.actualizado?`<span style="font-size:11.5px;color:var(--ink-4)">Último cambio: ${_flEsc(x.actualizado)}${x.por?' · '+_flEsc(x.por):''}</span>`:''}
+    </form></td>`;
+  tr.after(row);
+}
+async function crzProySet(id, mes, f){
+  const b=f&&f.querySelector('button[type=submit]'); if(b){ b.disabled=true; b.textContent='Guardando...'; }
+  try{
+    const r=await fetch(API+'/api/crezco/proyeccion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id, mes})});
+    if(!r.ok) throw new Error((await r.json()).error||'No se pudo guardar');
+    _crzEdit=null; await renderCrezco(true);
+  }catch(e){ if(b){ b.disabled=false; b.textContent='Guardar'; } alert(e.message); }
 }
 async function crzComGuardar(ev,id){
   ev.preventDefault();

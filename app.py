@@ -55,7 +55,7 @@ ROLES = {
 # Accesos que se suman a un usuario puntual (además de los de su rol).
 # cobranza (Camila) registra el pago de las comisiones de Crezco.
 USUARIO_EXTRA = {
-    "cobranza": {"secciones": ["crezco"], "apis": {"/api/crezco", "/api/crezco/comision"},
+    "cobranza": {"secciones": ["crezco"], "apis": {"/api/crezco", "/api/crezco/comision", "/api/crezco/proyeccion"},
                  "permisos": {"comisiones"}},
 }
 
@@ -1297,6 +1297,16 @@ def api_crezco_comision():
     c = crezco.guardar_comision(b["id"], b.get("estado"), b.get("mes_pago"), b.get("fecha_pago"),
                                 b.get("nota"), _usuario_actual() or "")
     return jsonify({"ok": True, "comision": c})
+
+@app.route("/api/crezco/proyeccion", methods=["POST"])
+def api_crezco_proyeccion():
+    if not _puede("comisiones"):
+        return jsonify({"error": "sin permiso"}), 403
+    b = request.get_json(silent=True) or {}
+    if not b.get("id"):
+        return jsonify({"error": "falta id"}), 400
+    x = crezco.guardar_proyeccion(b["id"], b.get("mes") or "", _usuario_actual() or "")
+    return jsonify({"ok": True, "proyeccion": x})
 
 @app.route("/api/escritura_publica")
 def api_escritura_publica():
