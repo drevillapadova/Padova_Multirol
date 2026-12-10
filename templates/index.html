@@ -11696,13 +11696,17 @@ function _crzPintar(){
 
   // comunidad
   const ETS=['Convocado','Visitó','Potencial','Separó','Compró','Cayó','Registrado'];
-  const cnt=Object.fromEntries(ETS.map(e=>[e,P.filter(p=>p.etapa===e).length]));
+  // Separó, Compró y Cayó cuentan DEPAS (una persona puede tener varias separaciones);
+  // al filtrar se ve a quien tiene al menos un depa en ese estado.
+  const DEP_EST={'Separó':d=>d.estado!=='Venta'&&d.estado!=='Cayó', 'Compró':d=>d.estado==='Venta', 'Cayó':d=>d.estado==='Cayó'};
+  const enEtapa=(p,e)=>DEP_EST[e] ? (p.depas||[]).some(DEP_EST[e]) : p.etapa===e;
+  const cnt=Object.fromEntries(ETS.map(e=>[e, DEP_EST[e] ? P.reduce((t,p)=>t+(p.depas||[]).filter(DEP_EST[e]).length,0) : P.filter(p=>p.etapa===e).length]));
   const q=_crzQ.toLowerCase();
-  const lista=P.filter(p=>(!_crzEtapa||p.etapa===_crzEtapa) && (!q || (p.nombre||'').toLowerCase().includes(q) || (p.celular||'').includes(q) || (p.dni||'').includes(q)));
+  const lista=P.filter(p=>(!_crzEtapa||enEtapa(p,_crzEtapa)) && (!q || (p.nombre||'').toLowerCase().includes(q) || (p.celular||'').includes(q) || (p.dni||'').includes(q)));
   const _depasTxt=p=>(p.depas||[]).map(d=>`<div style="white-space:nowrap">${_flEsc(_flProjShort(d.proyecto))} ${_flEsc(d.depa)} · <span class="crz-et ${d.estado==='Venta'?'Compró':d.estado==='Cayó'?'Cayó':'Separó'}" style="min-height:18px;font-size:10.5px">${d.estado==='Venta'?'Vendido':d.estado==='Cayó'?(d.cambio?'Cayó · cambió de depa':'Cayó'):'Separado'}</span> <small style="color:var(--ink-4)">${_crzF(d.fecha_sep)}</small></div>`).join('')||'—';
   const filasP=lista.map(p=>`<tr><td><b>${_flEsc(p.nombre||'—')}</b><div style="font-size:11px;color:var(--ink-4);margin-top:2px">${[p.celular,p.proyecto?_flProjShort(p.proyecto):''].filter(Boolean).map(_flEsc).join(' · ')||'&nbsp;'}</div></td><td class="xl-hide" style="display:none">${_flEsc(p.celular||'')}</td><td class="xl-hide" style="display:none">${_flEsc(p.proyecto?_flProjShort(p.proyecto):'')}</td><td><span class="crz-et ${p.etapa}">${p.etapa}</span></td><td style="text-align:left">${_depasTxt(p)}</td>
       <td>${p.asistio?'Asistió '+_crzF(p.asistio):p.convocado?'Invitado '+_crzF(p.convocado):'—'}</td><td>${_crzF(p.registro)}</td><td>${_flEsc(p.interes||'—')}</td><td>${_crzF(p.ultimo)}</td><td>${_flEsc(p.asesor||'—')}</td></tr>`).join('');
-  const seg=`<div class="mk-seg"><button type="button" class="${!_crzEtapa?'on':''}" onclick="crzEtapa('')">Todos ${fN(P.length)}</button>${ETS.map(e=>`<button type="button" class="${_crzEtapa===e?'on':''}" onclick="crzEtapa('${e}')">${e} ${fN(cnt[e])}</button>`).join('')}</div>`;
+  const seg=`<div class="mk-seg"><button type="button" class="${!_crzEtapa?'on':''}" onclick="crzEtapa('')">Todos ${fN(P.length)}</button>${ETS.map(e=>`<button type="button" class="${_crzEtapa===e?'on':''}" onclick="crzEtapa('${e}')"${DEP_EST[e]?' title="Cuenta depas, no personas"':''}>${e} ${fN(cnt[e])}</button>`).join('')}</div>`;
   const cardCom2=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Tu comunidad</h3><p>Cada persona, la etapa en la que va y sus separaciones · ${fN(sepN)} separaciones: ${fN(vigN)} vigentes, ${fN(venN)} vendidas, ${fN(caiN)} caídas</p></div>
       <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#crz-tbl-per','Crezco_Comunidad','Crezco · Comunidad',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
     <div class="crz-tools">${seg}<input type="search" placeholder="Buscar nombre, celular o DNI" value="${_flEsc(_crzQ)}" oninput="crzBuscar(this.value)" id="crz-q"></div>

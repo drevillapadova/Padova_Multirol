@@ -284,6 +284,10 @@ def armar(cache):
         if not est:
             continue
         fsep = _fecha(r.get("FechaSepDefinitiva"))
+        # Devuelto sin separación definitiva = solo fue una separación temporal
+        # que se liberó: no cuenta como separación ni como caída.
+        if est == "Cayó" and not fsep:
+            continue
         p = _p(_dni(r.get("NroDocumento")), _txt(r.get("Nombres")), "")
         _min(p, "separo", fsep or "0000-00-00")
         if est == "Vigente":

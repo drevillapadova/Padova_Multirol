@@ -965,7 +965,8 @@ def _etapa_lomas_escritura(registros, flujo_caja):
 
 
 def _canal_ultimo_registro(cache):
-    """Canal de ventas y stock = el del ÚLTIMO registro de prospecto del cliente.
+    """Canal del STOCK (separaciones) = el del ÚLTIMO registro de prospecto del cliente
+    (las ventas usan el canal del reporte de Ventas, ver más abajo).
 
     Los reportes de ventas y de stock de Evolta traen el ComoSeEntero del PRIMER
     registro del cliente (su FechaProspecto). Si después el cliente volvió a
@@ -1011,7 +1012,14 @@ def _canal_ultimo_registro(cache):
         if not lst:
             return False
         tope = pd.to_datetime(fecha_tope, errors="coerce")
-        validos = [x for x in lst if pd.isna(tope) or x[0] <= tope + pd.Timedelta(minutes=1)]
+        # Sin fecha de venta/separación no se sabe qué registro era el vigente
+        # (p. ej. separaciones devueltas en stock, que vienen sin FechaSepDefinitiva):
+        # se deja el canal de Evolta. Si no, un registro MUY posterior (Orué 1404/1405:
+        # separó en marzo por Proper y en noviembre entró como INVERSIFICA) se
+        # adueñaría de una separación que no fue suya.
+        if pd.isna(tope):
+            return False
+        validos = [x for x in lst if x[0] <= tope + pd.Timedelta(minutes=1)]
         if not validos:
             return False
         f_ult, canal, forma = validos[-1]
@@ -1031,10 +1039,10 @@ def _canal_ultimo_registro(cache):
             r["FormaContacto"] = forma
         return True
 
+    # Solo SEPARACIONES (Stock). Las ventas se quedan con el canal del reporte de
+    # Ventas (decisión del 10/12/2026: Orué 1805 separó por "Paso por la zona" y
+    # después se registró por INVERSIFICA; la venta debe decir lo del reporte).
     n = 0
-    for key in ("ventas", "ventas_devueltas"):
-        for r in cache.get(key) or []:
-            n += _corregir(r, _dni(r.get("NroDocumentoTitular")), r.get("FechaVenta") or r.get("FechaEntrega_Minuta"))
     for r in cache.get("stock") or []:
         dni = _dni(r.get("NroDocumento"))
         if dni:
