@@ -1916,7 +1916,7 @@ const _meApiOk = path => !window.ME || !window.ME.apis || window.ME.apis.include
   </div>
   <div class="mk-filtros">
     <span class="mk-lbl">Proyecto</span>
-    <select class="mk-btn" id="pr-proj" style="min-height:32px" onchange="_prCambiarProyecto()"><option value="DOMINGO ORUE">Domingo Orué</option><option value="SUNNY">Sunny</option><option disabled>Helio (sin plan de tramos)</option><option disabled>Litoral 900 (sin plan de tramos)</option><option disabled>Lomas 4 (sin plan de tramos)</option><option disabled>Lomas 5 (sin plan de tramos)</option></select>
+    <select class="mk-btn" id="pr-proj" style="min-height:32px" onchange="_prCambiarProyecto()"><option value="DOMINGO ORUE">Domingo Orué</option><option value="SUNNY">Sunny</option><option value="HELIO - SANTA BEATRIZ">Helio</option><option value="LOMAS DE CARABAYLLO 5">Lomas 5</option><option value="LOMAS DE CARABAYLLO 4">Lomas 4</option><option disabled>Litoral 900 (sin plan de tramos)</option></select>
     <div class="ddb-sep"></div>
     <span id="pr-hd-info" style="font-size:12.5px;color:var(--ink-3)"></span>
   </div>
@@ -6221,14 +6221,16 @@ function renderAdmVentas(){
     if(key!=='||' && !(key in monedaByUnidadKPI)) monedaByUnidadKPI[key] = String(r.Tipo_Moneda||'').toUpperCase();
   });
   let cobradoS_fc = 0, cobradoD_fc = 0, nPagosS = 0, nPagosD = 0;
+  const pagosS = [], pagosD = [];   // para el popup "ver detalle" de Cobrado en el período
   ingDep.forEach(dep=>{
     const fecha = String(dep.Fecha_Pago||dep.Fecha_Programada||'').trim();
     if((_admDesde||_admHasta) && !_matchDateRange(fecha, _admDesde, _admHasta)) return;
     const key = _admKeyUnidad(dep);
     const esUSD = (monedaByUnidadKPI[key]||'').includes('DOLAR');
     const monto = parseFloat(dep.Monto_Cuota_Pagado)||0;
-    if(esUSD){ cobradoD_fc += monto; nPagosD++; } else { cobradoS_fc += monto; nPagosS++; }
+    if(esUSD){ cobradoD_fc += monto; nPagosD++; pagosD.push(dep); } else { cobradoS_fc += monto; nPagosS++; pagosS.push(dep); }
   });
+  window._admCobrado = {S:pagosS, D:pagosD};
   const pendienteS_fc = fcPeriodo.filter(r=>!_esUSD_fc(r)).reduce((a,r)=>a+_n_fc(r.Saldo_Por_Cobrar),0);
   const pendienteD_fc = fcPeriodo.filter(r=> _esUSD_fc(r)).reduce((a,r)=>a+_n_fc(r.Saldo_Por_Cobrar),0);
 
@@ -6361,8 +6363,8 @@ function renderAdmVentas(){
       {cur:'$',  monto:montoVentasD, sub:`${fN(ventasD.length)} ventas`+(ventasD.length?' · <span class="mk-link">ver detalle</span>':''), onclick:ventasD.length?"_abrirDetalleMontoVentas('D')":null},
     ])+
     _admGrupo('Cobrado en el período','#60a5fa',`<b>${fN(nPagosS+nPagosD)}</b> pagos`,[
-      {cur:'S/', monto:cobradoS_fc, sub:`${fN(nPagosS)} pagos recibidos`},
-      {cur:'$',  monto:cobradoD_fc, sub:`${fN(nPagosD)} pagos recibidos`},
+      {cur:'S/', monto:cobradoS_fc, sub:`${fN(nPagosS)} pagos recibidos`+(nPagosS?' · <span class="mk-link">ver detalle</span>':''), onclick:nPagosS?"_abrirDetalleCobrado('S')":null},
+      {cur:'$',  monto:cobradoD_fc, sub:`${fN(nPagosD)} pagos recibidos`+(nPagosD?' · <span class="mk-link">ver detalle</span>':''), onclick:nPagosD?"_abrirDetalleCobrado('D')":null},
     ])+
     _admGrupo('Pendiente por cobrar','#f4a228',`<b>${fN(unidPendientesS+unidPendientesD)}</b> und.`,[
       {cur:'S/', monto:pendienteS_fc, sub:`${fN(unidPendientesS)} unidades`},
@@ -8307,6 +8309,30 @@ function _abrirDetalleMontoVentas(moneda){
   );
 }
 
+// Clic en "Cobrado en el período": cada pago recibido (Ingreso x Depósito) en esa moneda
+function _abrirDetalleCobrado(moneda){
+  const esUSD = moneda==='D', sim = esUSD?'$':'S/';
+  const filas = ((window._admCobrado||{})[moneda]||[]).map(r=>Object.assign({}, r, {Titular:r.Nombres_Titular||'', _u:{nro:_admUnidadesTxt(r,', '), tp:''}}));
+  const monto = r => _detNum(r.Monto_Cuota_Pagado);
+  const fp = r => r.Fecha_Pago||r.Fecha_Programada;
+  const vend = r => { const v=_admCanalVendedorByUnidad[_admKeyUnidad(r)]; return v ? (typeof _flTitleCase==='function'?_flTitleCase(v):v) : '—'; };
+  const cols = [
+    {label:'Cliente', get:r=>(typeof _flTitleCase==='function'?_flTitleCase(_flLimpiarNombre(r.Nombres_Titular||'')):String(r.Nombres_Titular||''))||'—'},
+    {label:'DNI', get:r=>String(r.Nro_Documento_Identidad||'—'), align:'center'},
+    {label:'Proyecto', get:r=>String(r.Proyecto||'—'), align:'center'},
+    {label:'N° Dpto.', get:r=>_admUnidadesTxt(r,'<br>'), align:'center'},
+    {label:'Vendedor', get:vend, align:'center'},
+    {label:'Fecha Pago', get:r=>_flFmtFecha(fp(r)), align:'center', sortVal:r=>_flIsoFecha(fp(r))},
+    {label:'Monto Pagado ('+sim+')', get:r=>sim+' '+_detFmtMonto(monto(r)), align:'center', sortVal:monto, numeric:true},
+  ];
+  _abrirModalDetalle(
+    'Cobrado en el período '+(esUSD?'en dólares ($)':'en soles (S/)'),
+    {label:'Total cobrado', val:sim+' '+_detFmtMonto(filas.reduce((a,r)=>a+monto(r),0)), color:'#2563eb'},
+    {label:'Pagos', val:fN(filas.length), color:'#F4A228'},
+    filas, cols
+  );
+}
+
 function _abrirModalFinanciamiento(fc, tipo, estado, FX){
   const _pagada = r => _detNum(r.Saldo_Por_Cobrar)<=0.01;
   const filas = (fc||[]).filter(r=>{
@@ -9187,7 +9213,7 @@ function renderPricing(){
     <div class="mk-kpi"><div class="k-l">Tramo actual</div>
       <div class="k-v">T${R.tramo_actual} <span style="font-size:15px;font-weight:700;color:var(--ink-3)">${usados} / ${ancho}</span></div>
       <span class="mk-trk" style="height:8px"><i style="width:${ancho?Math.min(100,usados/ancho*100):0}%;background:var(--mk-gold)"></i></span>
-      <div class="k-s">${_escapeHtml(R.tramo_etapa)} · ${R.motivo_tramo==='obra'?'por avance de obra':'por cupo vendido'} · quedan <b>${R.tramo_quedan}</b> para el T${R.tramo_siguiente}${R.tramo_obra?'':' · <b style="color:var(--mk-gold-ink)">obra sin definir</b>'}</div></div>
+      <div class="k-s">${_escapeHtml(R.tramo_etapa)} · ${R.motivo_tramo==='obra'?'por avance de obra':'por cupo vendido'} · ${R.tramo_siguiente!==R.tramo_actual?`quedan <b>${R.tramo_quedan}</b> para el T${R.tramo_siguiente}`:`último tramo · quedan <b>${R.disponibles}</b> por vender`}${R.tramo_obra?'':' · <b style="color:var(--mk-gold-ink)">obra sin definir</b>'}</div></div>
     <div class="mk-kpi"><div class="k-l">S/ m² vendido en el tramo</div>
       <div class="k-v">${tAct.pm2_real ? fN(Math.round(tAct.pm2_real)) : '—'}</div>
       <div class="k-s">${dTxt(tAct.desv_pm2)}vs. plan ${fN(R.pm2_tramo_actual)} · lista hoy ${_prP(R.desfase_lista)}</div></div>
@@ -9316,7 +9342,7 @@ function _prRenderResumen(el){
   }).join('');
   const tramos = `<section class="mk-card" style="margin-bottom:16px">
     <div class="mk-card-hd"><div><h3>Avance por tramo</h3><p>El tramo lo define el orden de venta (o el avance de obra, lo que pase primero) · clic en un tramo para ver sus ventas</p></div>
-      <div class="pr-hoy">Hoy: <b>T${R.tramo_actual}</b> ${R.motivo_tramo==='obra'?'por avance de obra':'por cupo vendido'} · quedan <b>${R.tramo_quedan}</b> para el T${R.tramo_siguiente}</div></div>
+      <div class="pr-hoy">Hoy: <b>T${R.tramo_actual}</b> ${R.motivo_tramo==='obra'?'por avance de obra':'por cupo vendido'} · ${R.tramo_siguiente!==R.tramo_actual?`quedan <b>${R.tramo_quedan}</b> para el T${R.tramo_siguiente}`:`último tramo · quedan <b>${R.disponibles}</b> por vender`}</div></div>
     <div class="pr-steps">${pasos}</div>
     <div class="mk-tbl-wrap"><table class="mk-tbl lines mk-eq pr-tt">
       <colgroup><col style="width:14%"><col><col><col><col><col><col><col><col><col><col><col><col><col style="width:8%"></colgroup>

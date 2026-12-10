@@ -425,10 +425,19 @@ def armar(cache):
         mod_de = {}
         comp_inv, comp_asis, sep_inv = [], [], []
 
+        # Al evento solo se le atribuyen las separaciones HECHAS DESDE su fecha
+        # (una separación anterior no la generó este evento).
+        def _ds_ev(p):
+            return [d for d in (p.get("depas") or []) if fe and (d.get("fecha_sep") or "") >= fe]
+
+        def _ventas_ev(p):
+            return [d for d in _ds_ev(p) if d.get("estado") == "Venta"]
+
         def _comprador(p, m, cel=""):
+            vs = _ventas_ev(p)
             return {"nombre": p["nombre"], "celular": p["celular"] or cel, "dni": p["dni"], "modalidad": m,
-                    "asesor": p["asesor"], "fecha_venta": p["compro"],
-                    "depas": [d for d in (p.get("depas") or []) if d.get("estado") == "Venta"]}
+                    "asesor": p["asesor"], "fecha_venta": min((d.get("fecha_sep") or "" for d in vs), default=p["compro"]),
+                    "depas": vs}
         for it in inv:
             m = it.get("modalidad") or "Presencial"
             st[m]["invitados"] += 1
@@ -439,12 +448,12 @@ def armar(cache):
             _min(p, "convocado", fe)
             if not p["modalidad"] or m == "Presencial":
                 p["modalidad"] = m
-            st[m]["inv_separaron"] += 1 if p["separo"] else 0
-            st[m]["inv_compraron"] += 1 if p["compro"] else 0
-            if p["compro"]:
+            st[m]["inv_separaron"] += 1 if _ds_ev(p) else 0
+            st[m]["inv_compraron"] += 1 if _ventas_ev(p) else 0
+            if _ventas_ev(p):
                 comp_inv.append(_comprador(p, m, it.get("celular") or ""))
             # Separaciones y ventas del evento, contadas por DEPA (de los invitados)
-            ds = p.get("depas") or []
+            ds = _ds_ev(p)
             if ds:
                 st[m]["sep_depas"] += len(ds)
                 st[m]["comp_depas"] += sum(1 for d in ds if d.get("estado") == "Venta")
@@ -461,9 +470,9 @@ def armar(cache):
             if m not in p.setdefault("modalidades", []):
                 p["modalidades"].append(m)
             st[m]["asis_leads"] += 1 if p["es_lead"] else 0
-            st[m]["asis_separaron"] += 1 if p["separo"] else 0
-            st[m]["asis_compraron"] += 1 if p["compro"] else 0
-            if p["compro"]:
+            st[m]["asis_separaron"] += 1 if _ds_ev(p) else 0
+            st[m]["asis_compraron"] += 1 if _ventas_ev(p) else 0
+            if _ventas_ev(p):
                 comp_asis.append(_comprador(p, m, a.get("celular") or ""))
             asis_det.append({"nombre": p["nombre"] or a.get("nombre"), "celular": a.get("celular") or p["celular"],
                              "modalidad": m, "acomp": int(a.get("acomp") or 0), "separo": bool(p["separo"]), "compro": bool(p["compro"])})
