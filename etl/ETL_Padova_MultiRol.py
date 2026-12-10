@@ -317,6 +317,7 @@ COLS_STOCK = [
     'AreaTechada','AreaLibre','NroDormitorios','FechaSepDefinitiva','FechaProspecto','PrecioM2',
     'NroDocumento','Nombres','Correo','Distrito','NivelInteres','ComoSeEntero','FormaContacto',
     'Vendedor',
+    'FechaDevolucion','MotivoDevolucion','TipoFinanciamiento',
 ]
 
 COLS_PROSPECTOS = [
