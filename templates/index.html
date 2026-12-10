@@ -1197,6 +1197,19 @@ html.dark .sp-e-DEV{--e-bg:#253347;--e-bd:#475569;--e-fg:#94a3b8}
 .sp-u span{font-size:10px;font-weight:700;white-space:nowrap;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .sp-u.sp-oculto{opacity:.12;pointer-events:none}
 .sp-u.sp-oculto-busq{display:none}
+.crz-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:2px 20px 20px}
+.crz-mod{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;background:var(--panel)}
+.crz-mod-hd{display:flex;align-items:baseline;gap:8px}
+.crz-mod-hd b{font-size:16px;font-weight:800;color:var(--ink)}
+.crz-mod-hd span{font-size:12px;font-weight:700;color:var(--ink-3)}
+.crz-mod-hd em{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:999px;padding:2px 9px}
+html.dark .crz-mod-hd em{color:#86efac;background:rgba(34,197,94,.16)}
+.crz-mod-dt{font-size:12px;color:var(--ink-3);margin-top:3px;font-variant-numeric:tabular-nums}
+.crz-dps{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.crz-dp{min-width:48px;padding:5px 8px;border-radius:7px;border:1px solid #86efac;background:#f0fdf4;color:#166534;font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}
+.crz-dp:hover{background:#dcfce7;border-color:#22c55e}
+html.dark .crz-dp{background:rgba(34,197,94,.12);border-color:#15803d;color:#86efac}
+.crz-dp.sp-oculto-busq{display:none}
 .sp-leg{display:flex;flex-wrap:wrap;gap:8px;padding:2px 20px 14px}
 .sp-chip{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font:600 12px 'Plus Jakarta Sans',sans-serif;color:var(--ink-2);cursor:pointer}
 .sp-chip .sw{width:12px;height:12px;border-radius:4px;background:var(--e-bg);border:1px solid var(--e-bd)}
@@ -2294,6 +2307,7 @@ const _meApiOk = path => !window.ME || !window.ME.apis || window.ME.apis.include
   </div>
   <div class="tab-bar" id="crz-tab-bar">
     <button class="tab-btn active" onclick="crzSetTab('comunidad',this)">Comunidad</button>
+    <button class="tab-btn" onclick="crzSetTab('stock',this)">Stock disponible</button>
     <button class="tab-btn" onclick="crzSetTab('calc',this)">Calculadora de comisiones</button>
   </div>
   <div id="crz-content"><div class="loading">Cargando...</div></div>
@@ -11320,7 +11334,7 @@ function crzSetTab(t, el){
   document.querySelectorAll('#crz-tab-bar .tab-btn').forEach(b=>b.classList.remove('active'));
   if(el) el.classList.add('active');
   // los filtros de período y modalidad son de la comunidad, no de la calculadora
-  const f = document.querySelector('#panel-crezco .mk-filtros'); if(f) f.style.display = t==='calc' ? 'none' : '';
+  const f = document.querySelector('#panel-crezco .mk-filtros'); if(f) f.style.display = t==='comunidad' ? '' : 'none';
   _crzPintar();
 }
 
@@ -11458,6 +11472,66 @@ function comElegir(i){
   document.querySelector('.com-calc')?.scrollIntoView({behavior:'smooth', block:'nearest'});
 }
 
+// ── Crezco › Stock disponible: depas DISPONIBLES (sin bloqueados) agrupados por modelo ──
+let _crzStTorre = {}, _crzStBusq = '';
+function _crzStock(el){
+  const segBtn = (l,act,fn) => `<button type="button" class="${act?'on':''}" onclick="${fn}">${l}</button>`;
+  const base = ((_crz&&_crz.disponibles)||[]).filter(u=>!_comProy || u.proyecto===_comProy);
+  const dorms = [...new Set(base.map(u=>u.dorm).filter(Boolean))].sort();
+  if(_comDorm && !dorms.includes(_comDorm)) _comDorm = 0;
+  const filtros = `<div class="mk-filtros com-filtros"><span class="mk-lbl">Proyecto</span><div class="mk-seg">${[['','Ambos'],...COM_PROYS.map(p=>[p,COM_LBL[p]])].map(([k,l])=>segBtn(l,_comProy===k,`comSetProy('${k}')`)).join('')}</div>`
+    + `<span class="mk-lbl">Dormitorios</span><div class="mk-seg">${[[0,'Todos'],...dorms.map(d=>[d,d+'D'])].map(([k,l])=>segBtn(l,_comDorm===k,`comSetDorm(${k})`)).join('')}</div>`
+    + `<input type="text" class="sp-search" style="max-width:240px;margin-left:auto" placeholder="Buscar depa o modelo..." value="${_escapeHtml(_crzStBusq)}" oninput="_crzStBusq=this.value;_crzStFiltrar()"></div>`;
+  const us = base.filter(u=>!_comDorm || u.dorm===_comDorm);
+  // Indicadores: total y cuántos quedan por tipología
+  const porD = {}; us.forEach(u=>{ const d=u.dorm||0; (porD[d]=porD[d]||[]).push(u); });
+  const rango = a => { const v=a.map(u=>+u.lista||0).filter(x=>x>0); return v.length?_comS0(Math.min(...v))+' – '+_comS0(Math.max(...v)):'—'; };
+  const kD = Object.keys(porD).map(Number).sort((a,b)=>a-b).slice(0,3).map(d=>{
+    const a=porD[d], m=a.map(u=>+u.m2||0).filter(x=>x>0);
+    return `<div class="mk-kpi"><div class="k-l">${d?d+' dormitorio'+(d>1?'s':''):'Sin dato'}</div><div class="k-v">${fN(a.length)}<small>und.</small></div><div class="k-s">${m.length?Math.min(...m).toFixed(0)+'–'+Math.max(...m).toFixed(0)+' m² · ':''}${rango(a)}</div></div>`;
+  }).join('');
+  const kpis = `<div class="mk-kpis"><div class="mk-kpi hero"><div class="k-l">Depas disponibles</div><div class="k-v">${fN(us.length)}</div><div class="k-s">${_comProy?COM_LBL[_comProy]:'Helio y Orué'}${_comDorm?' · '+_comDorm+'D':''} · precio de lista ${rango(us)}</div></div>${kD}</div>`;
+  window._crzStUs = us;
+  const tip = u => { const c=_comCalcular((+u.lista||0)*(1-(+_comP.dscto||0)/100));
+    return [COM_LBL[u.proyecto], 'Depa '+u.depa, 'Piso '+(u.piso||'—'), u.modelo, u.dorm?u.dorm+'D':'', (+u.m2).toFixed(1)+' m²', 'Lista '+_comS0(u.lista), 'Comisión aprox. '+_comS0(c.total)].filter(Boolean).join(' · ')+' · clic para calcular la comisión'; };
+  // Agrupado por modelo: cada tarjeta es un tipo de depa con sus números disponibles
+  const bloques = COM_PROYS.filter(p=>!_comProy || p===_comProy).map(pj=>{
+    const ur = us.filter(u=>u.proyecto===pj);
+    if(!ur.length) return `<section class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>${COM_LBL[pj]}</h3><p>Sin depas disponibles con este filtro</p></div></div></section>`;
+    const torres = [...new Set(ur.map(u=>u.edificio))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+    let sel = _crzStTorre[pj]; if(!torres.includes(sel)) sel = torres[0];
+    const lblT = t => _spTorreLbl({Proyecto:pj, Edificio:t}) || ('Torre '+t);
+    const bT = torres.length>1 ? `<div class="mk-seg" style="margin-left:auto">${torres.map(t=>`<button type="button" class="${t===sel?'on':''}" onclick='_crzStTorre[${JSON.stringify(pj)}]=${JSON.stringify(t)};_crzPintar()'>${_escapeHtml(lblT(t))} · ${fN(ur.filter(u=>u.edificio===t).length)}</button>`).join('')}</div>` : '';
+    const uT = ur.filter(u=>u.edificio===sel);
+    const g = {}; uT.forEach(u=>{ const k=u.modelo||'—'; (g[k]=g[k]||[]).push(u); });
+    const mods = Object.entries(g).sort((a,b)=>(a[1][0].dorm-b[1][0].dorm)||a[0].localeCompare(b[0],undefined,{numeric:true}));
+    const rng = (a,f,fmt) => { const v=a.map(f).filter(x=>x>0); if(!v.length) return '—'; const lo=Math.min(...v), hi=Math.max(...v); return fmt(lo)===fmt(hi)?fmt(lo):fmt(lo)+' – '+fmt(hi); };
+    const cards = mods.map(([m,a])=>{
+      a.sort((x,y)=>(+y.piso||0)-(+x.piso||0)||String(x.depa).localeCompare(String(y.depa),undefined,{numeric:true}));
+      const d = a[0].dorm;
+      return `<div class="crz-mod"><div class="crz-mod-hd"><b>${_escapeHtml(m)}</b><span>${d?d+'D':''}</span><em>${fN(a.length)} disp.</em></div>
+        <div class="crz-mod-dt">${rng(a,u=>+u.m2||0,v=>v.toFixed(0)+' m²')} · lista ${rng(a,u=>+u.lista||0,_comS0)}</div>
+        <div class="crz-dps">${a.map(u=>`<button type="button" class="crz-dp" data-busq="${_escapeHtml(normStr([u.depa,u.modelo,u.dorm+'d'].join(' ')))}" title="${_escapeHtml(tip(u))}" onclick="crzStElegir(${us.indexOf(u)})">${_escapeHtml(u.depa)}</button>`).join('')}</div></div>`;
+    }).join('');
+    return `<section class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>${COM_LBL[pj]}</h3><p>${torres.length>1?_escapeHtml(lblT(sel))+' · ':''}${fN(uT.length)} depas disponibles en ${fN(mods.length)} modelos · clic en un número de depa para ver su comisión</p></div>${bT}</div><div class="crz-mods">${cards}</div></section>`;
+  }).join('');
+  el.innerHTML = filtros + kpis + bloques;
+  _crzStFiltrar();
+}
+function _crzStFiltrar(){
+  const q = normStr(_crzStBusq||'').trim();
+  document.querySelectorAll('#crz-content .crz-dp').forEach(u=>u.classList.toggle('sp-oculto-busq', !!q && !(u.dataset.busq||'').includes(q)));
+  document.querySelectorAll('#crz-content .crz-mod').forEach(c=>c.style.display = c.querySelector('.crz-dp:not(.sp-oculto-busq)') ? '' : 'none');
+}
+// Clic en un depa del mapa: abre la calculadora con ese depa elegido
+function crzStElegir(i){
+  const u = (window._crzStUs||[])[i]; if(!u) return;
+  const r = Object.assign({}, u, {proy:u.proyecto, edif:u.edificio, nro:u.depa, piso:+u.piso||0}, _comCalcular((+u.lista||0)*(1-(+_comP.dscto||0)/100)));
+  _comCalc = _comRefDe(r); _comBusq = '';
+  crzSetTab('calc', [...document.querySelectorAll('#crz-tab-bar .tab-btn')].find(b=>b.textContent.includes('Calculadora')));
+  setTimeout(()=>document.querySelector('#com-tbl tr.com-sel')?.scrollIntoView({block:'center'}), 50);
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // CREZCO · aliado comercial (comunidad, eventos y comisiones)
 // Los datos llegan ya filtrados desde /api/crezco (solo ComoSeEntero = INVERSIFICA).
@@ -11502,6 +11576,7 @@ async function renderCrezco(forzar){
 
 function _crzPintar(){
   const wrap=document.getElementById('crz-content'); const C=_crz; if(!wrap||!C) return;
+  if(_crzTab==='stock'){ document.getElementById('crz-sub').textContent=`Stock disponible · Helio y Orué · actualizado ${C.updated_at||'—'}`; return _crzStock(wrap); }
   if(_crzTab==='calc'){ document.getElementById('crz-sub').textContent=`Calculadora de comisiones · depas disponibles de Helio y Orué · actualizado ${C.updated_at||'—'}`; return _comSimulador(wrap); }
   const R=_crzRango();
   const P=C.personas||[];
