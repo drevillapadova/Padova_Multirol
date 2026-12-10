@@ -6231,6 +6231,7 @@ function renderAdmVentas(){
     if(esUSD){ cobradoD_fc += monto; nPagosD++; pagosD.push(dep); } else { cobradoS_fc += monto; nPagosS++; pagosS.push(dep); }
   });
   window._admCobrado = {S:pagosS, D:pagosD};
+  window._admFcPendiente = fcPeriodo;   // para "ver detalle" de Pendiente por cobrar
   const pendienteS_fc = fcPeriodo.filter(r=>!_esUSD_fc(r)).reduce((a,r)=>a+_n_fc(r.Saldo_Por_Cobrar),0);
   const pendienteD_fc = fcPeriodo.filter(r=> _esUSD_fc(r)).reduce((a,r)=>a+_n_fc(r.Saldo_Por_Cobrar),0);
 
@@ -6367,8 +6368,8 @@ function renderAdmVentas(){
       {cur:'$',  monto:cobradoD_fc, sub:`${fN(nPagosD)} pagos recibidos`+(nPagosD?' · <span class="mk-link">ver detalle</span>':''), onclick:nPagosD?"_abrirDetalleCobrado('D')":null},
     ])+
     _admGrupo('Pendiente por cobrar','#f4a228',`<b>${fN(unidPendientesS+unidPendientesD)}</b> und.`,[
-      {cur:'S/', monto:pendienteS_fc, sub:`${fN(unidPendientesS)} unidades`},
-      {cur:'$',  monto:pendienteD_fc, sub:`${fN(unidPendientesD)} unidades`},
+      {cur:'S/', monto:pendienteS_fc, sub:`${fN(unidPendientesS)} unidades`+(unidPendientesS?' · <span class="mk-link">ver detalle</span>':''), onclick:unidPendientesS?`_abrirModalFinanciamiento(window._admFcPendiente, null, 'pendiente', ${FX_FC}, 'S')`:null},
+      {cur:'$',  monto:pendienteD_fc, sub:`${fN(unidPendientesD)} unidades`+(unidPendientesD?' · <span class="mk-link">ver detalle</span>':''), onclick:unidPendientesD?`_abrirModalFinanciamiento(window._admFcPendiente, null, 'pendiente', ${FX_FC}, 'D')`:null},
     ]);
 
   document.getElementById('adm-content').innerHTML = `
@@ -8333,15 +8334,19 @@ function _abrirDetalleCobrado(moneda){
   );
 }
 
-function _abrirModalFinanciamiento(fc, tipo, estado, FX){
+// moneda ('S'|'D', opcional): todos los tipos de financiamiento, solo esa moneda
+// (lo usa "ver detalle" de Pendiente por cobrar); tipo=null → todos los tipos.
+function _abrirModalFinanciamiento(fc, tipo, estado, FX, moneda){
   const _pagada = r => _detNum(r.Saldo_Por_Cobrar)<=0.01;
   const filas = (fc||[]).filter(r=>{
     const t = String(r.TipoFinanciamiento||'').trim() || 'Sin dato';
-    if(t!==tipo) return false;
+    if(tipo!=null && t!==tipo) return false;
+    if(moneda && _detEsUSD(r)!==(moneda==='D')) return false;
     return estado==='cobrado' ? _pagada(r) : !_pagada(r);
   });
   const campoMonto = estado==='cobrado' ? 'Pagos_Recibido' : 'Saldo_Por_Cobrar';
-  const totalMonto = filas.reduce((a,r)=>a+(_detEsUSD(r)?_detNum(r[campoMonto])*FX:_detNum(r[campoMonto])),0);
+  const totalMonto = filas.reduce((a,r)=>a+(_detEsUSD(r)&&!moneda?_detNum(r[campoMonto])*FX:_detNum(r[campoMonto])),0);
+  const simTot = moneda==='D' ? '$' : 'S/';
   // El número que se clickea en la tabla cuenta UNIDADES (una orden con 2
   // departamentos suma 2) pero cada fila de Flujo de Caja es un expediente/cliente.
   // Para que cuadre, la columna "N° Dpto." lista todas las unidades de la orden
@@ -8390,8 +8395,8 @@ function _abrirModalFinanciamiento(fc, tipo, estado, FX){
     {label:'Por Pagar', align:'center', get:_soloPrimera(r=>{ const v=_detNum(r.Saldo_Por_Cobrar), esUSD=_detEsUSD(r); return `<span style="font-weight:600;color:${v>0?'var(--bad)':'var(--ok)'}">${esUSD?'$':'S/'} ${_detFmtMonto(v)}</span>`; })},
   ];
   _abrirModalDetalle(
-    tipo+' · '+(estado==='cobrado'?'Cobrado completo':'Pendientes'),
-    {label: estado==='cobrado'?'Total cobrado':'Total pendiente', val:'S/ '+_detFmtMonto(totalMonto), color: estado==='cobrado'?'#2563eb':'var(--bad)'},
+    (tipo!=null ? tipo+' · '+(estado==='cobrado'?'Cobrado completo':'Pendientes') : 'Pendiente por cobrar '+(moneda==='D'?'en dólares ($)':'en soles (S/)')),
+    {label: estado==='cobrado'?'Total cobrado':'Total pendiente', val:simTot+' '+_detFmtMonto(totalMonto), color: estado==='cobrado'?'#2563eb':'var(--bad)'},
     {label:'Unidades · Clientes', val:fN(totalUnidades)+' · '+fN(filas.length), color:'#F4A228'},
     filasU,
     cols
