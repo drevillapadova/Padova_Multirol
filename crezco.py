@@ -128,6 +128,11 @@ def _es_crezco(r):
     return CANAL in _txt(r.get("ComoSeEntero")).upper()
 
 
+def _fin_corto(v):
+    """Tipo de financiamiento sin los bonos: "Crédito Hipotecario / Bono Mivivienda" → "Crédito Hipotecario"."""
+    return _txt(v).split("/")[0].strip()
+
+
 def _titulo(s):
     return " ".join(w.capitalize() for w in _txt(s).split())
 
@@ -318,7 +323,11 @@ def armar(cache):
         separaciones.append({"cliente": _titulo(r.get("Nombres")), "dni": _dni(r.get("NroDocumento")),
                              "proyecto": _txt(r.get("Proyecto")), "depa": _txt(r.get("NroInmuebleActual")),
                              "fecha_sep": fsep, "precio": round(_num(r.get("PrecioVentaSoles")), 2),
-                             "estado": est, "asesor": _titulo(r.get("Vendedor")), "fecha_venta": ""})
+                             "estado": est, "asesor": _titulo(r.get("Vendedor")), "fecha_venta": "",
+                             # del Stock (ETL): financiamiento desde la separación y motivo de la caída
+                             "financiamiento": _fin_corto(r.get("TipoFinanciamiento")),
+                             "motivo": _txt(r.get("MotivoDevolucion")) if est == "Cayó" else "",
+                             "fecha_dev": _fecha(r.get("FechaDevolucion")) if est == "Cayó" else ""})
 
     # Ventas (reporte de ventas: minuta o más)
     for r in ventas:
@@ -353,18 +362,22 @@ def armar(cache):
     # reporte de Ventas, que arranca en la minuta; las separaciones todavía no lo tienen.
     fin = {}
     for r in (cache.get("ventas") or []) + (cache.get("ventas_devueltas") or []):
-        tipo = _txt(r.get("TipoFinanciamiento"))
+        tipo = _fin_corto(r.get("TipoFinanciamiento"))
         if tipo:
             k = (_txt(r.get("Proyecto")).upper(), re.sub(r"\.0+$", "", _txt(r.get("NroInmueble"))), _dni(r.get("NroDocumentoTitular")))
             fin[k] = (tipo, _txt(r.get("EntidadFinanciamiento")))
     for x in separaciones:
         f = fin.get((_txt(x["proyecto"]).upper(), re.sub(r"\.0+$", "", _txt(x["depa"])), x["dni"]))
-        x["financiamiento"], x["entidad"] = f if f else ("", "")
+        # el reporte de Ventas (desde la minuta) trae además la entidad; si no, queda lo del Stock
+        if f:
+            x["financiamiento"], x["entidad"] = f[0] or x.get("financiamiento", ""), f[1]
+        else:
+            x["financiamiento"], x["entidad"] = x.get("financiamiento", ""), ""
     separaciones.sort(key=lambda x: x["fecha_sep"] or "", reverse=True)
     for x in separaciones:  # cada persona lleva sus depas separados (se ven en "Tu comunidad")
         p = personas.get(x["dni"]) if x["dni"] else None
         if p is not None:
-            p.setdefault("depas", []).append({k: x.get(k) for k in ("proyecto", "depa", "fecha_sep", "estado", "cambio", "precio", "financiamiento", "entidad")})
+            p.setdefault("depas", []).append({k: x.get(k) for k in ("proyecto", "depa", "fecha_sep", "estado", "cambio", "precio", "financiamiento", "entidad", "motivo", "fecha_dev")})
 
     # índices para cruzar las listas de eventos
     por_cel, por_tok = {}, []

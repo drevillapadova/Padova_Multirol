@@ -114,6 +114,7 @@ tr.com-anul td{opacity:.5;text-decoration:line-through}
 .crz-tbl tr.crz-row:hover td{background:var(--brand-soft)}
 .crz-tbl tbody tr:nth-child(odd) td{background:var(--mk-inset)}
 .crz-tbl tr.crz-edit td{background:var(--brand-soft)!important;white-space:normal}
+.crz-motivo{white-space:normal;font-size:11px;font-weight:600;color:var(--mk-bad,#b91c1c);margin:2px 0 4px;max-width:260px}
 .crz-edit-f{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:4px}
 .crz-edit-f label{display:flex;flex-direction:column;gap:4px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);text-align:left}
 .crz-edit-f input,.crz-edit-f select{font:500 12.5px 'Plus Jakarta Sans',sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
@@ -11716,10 +11717,10 @@ function _crzPintar(){
   const cnt=Object.fromEntries(ETS.map(e=>[e, DEP_EST[e] ? P.reduce((t,p)=>t+(p.depas||[]).filter(DEP_EST[e]).length,0) : P.filter(p=>p.etapa===e).length]));
   const q=_crzQ.toLowerCase();
   const lista=P.filter(p=>(!_crzEtapa||enEtapa(p,_crzEtapa)) && (!q || (p.nombre||'').toLowerCase().includes(q) || (p.celular||'').includes(q) || (p.dni||'').includes(q)));
-  const _depasTxt=p=>(p.depas||[]).map(d=>`<div style="white-space:nowrap">${_flEsc(_flProjShort(d.proyecto))} ${_flEsc(d.depa)} · <span class="crz-et ${d.estado==='Venta'?'Compró':d.estado==='Cayó'?'Cayó':'Separó'}" style="min-height:18px;font-size:10.5px">${d.estado==='Venta'?'Vendido':d.estado==='Cayó'?(d.cambio?'Cayó · cambió de depa':'Cayó'):'Separado'}</span> <small style="color:var(--ink-4)">${_crzF(d.fecha_sep)}</small></div>`).join('')||'—';
+  const _depasTxt=p=>(p.depas||[]).map(d=>`<div style="white-space:nowrap">${_flEsc(_flProjShort(d.proyecto))} ${_flEsc(d.depa)} · <span class="crz-et ${d.estado==='Venta'?'Compró':d.estado==='Cayó'?'Cayó':'Separó'}" style="min-height:18px;font-size:10.5px">${d.estado==='Venta'?'Vendido':d.estado==='Cayó'?(d.cambio?'Cayó · cambió de depa':'Cayó'):'Separado'}</span> <small style="color:var(--ink-4)">${_crzF(d.fecha_sep)}</small>${d.estado==='Cayó'&&d.motivo?`<div class="crz-motivo" title="Motivo de la devolución (Evolta)">${_flEsc(_flTitleCase(d.motivo))}${d.fecha_dev?' · '+_crzF(d.fecha_dev):''}</div>`:''}</div>`).join('')||'—';
   // Financiamiento de cada depa (del reporte de Ventas: aparece desde la minuta)
-  const _finTxt=p=>{ const ds=(p.depas||[]).filter(d=>d.estado!=='Cayó'); if(!ds.length) return '<span style="color:var(--ink-4)">—</span>';
-    return ds.map(d=>d.financiamiento?`<div style="white-space:nowrap">${_flEsc(d.financiamiento)}${d.entidad?`<small style="display:block;color:var(--ink-4)">${_flEsc(d.entidad)}</small>`:''}</div>`:`<div style="color:var(--ink-4);white-space:nowrap" title="El tipo de financiamiento aparece en el reporte de Ventas cuando se firma la minuta">Aún sin minuta</div>`).join(''); };
+  const _finTxt=p=>{ const ds=p.depas||[]; if(!ds.length) return '<span style="color:var(--ink-4)">—</span>';
+    return ds.map(d=>d.financiamiento?`<div style="white-space:nowrap">${_flEsc(d.financiamiento)}${d.entidad?`<small style="display:block;color:var(--ink-4)">${_flEsc(d.entidad)}</small>`:''}</div>`:`<div style="color:var(--ink-4);white-space:nowrap">Sin dato</div>`).join(''); };
   const filasP=lista.map(p=>`<tr><td><b>${_flEsc(p.nombre||'—')}</b><div style="font-size:11px;color:var(--ink-4);margin-top:2px">${[p.celular,p.proyecto?_flProjShort(p.proyecto):''].filter(Boolean).map(_flEsc).join(' · ')||'&nbsp;'}</div></td><td class="xl-hide" style="display:none">${_flEsc(p.celular||'')}</td><td class="xl-hide" style="display:none">${_flEsc(p.proyecto?_flProjShort(p.proyecto):'')}</td><td><span class="crz-et ${p.etapa}">${p.etapa}</span></td><td style="text-align:left">${_depasTxt(p)}</td><td style="text-align:left">${_finTxt(p)}</td>
       <td>${p.asistio?'Asistió '+_crzF(p.asistio):p.convocado?'Invitado '+_crzF(p.convocado):'—'}</td><td>${_crzF(p.registro)}</td><td>${_flEsc(p.interes||'—')}</td><td>${_crzF(p.ultimo)}</td><td>${_flEsc(p.asesor||'—')}</td></tr>`).join('');
   const seg=`<div class="mk-seg"><button type="button" class="${!_crzEtapa?'on':''}" onclick="crzEtapa('')">Todos ${fN(P.length)}</button>${ETS.map(e=>`<button type="button" class="${_crzEtapa===e?'on':''}" onclick="crzEtapa('${e}')"${DEP_EST[e]?' title="Cuenta depas, no personas"':''}>${e} ${fN(cnt[e])}</button>`).join('')}</div>`;
@@ -11809,6 +11810,8 @@ function crzSeparados(id){
     {label:'Estado',get:r=>`<span class="crz-et ${r.d.estado==='Venta'?'Compró':r.d.estado==='Cayó'?'Cayó':'Separó'}">${est(r.d)}</span>`,sortVal:r=>est(r.d)},
     {label:'Fecha separación',get:r=>_crzF(r.d.fecha_sep),sortVal:r=>r.d.fecha_sep||''},
     {label:'Precio',get:r=>+r.d.precio?fFull(+r.d.precio):'—',sortVal:r=>+r.d.precio||0,numeric:true},
+    {label:'Financiamiento',get:r=>_flEsc(r.d.financiamiento||'—')},
+    {label:'Motivo de caída',get:r=>r.d.estado==='Cayó'?_flEsc(_flTitleCase(r.d.motivo||'')||'—'):'—'},
     {label:'Asesor',get:r=>_flEsc(r.asesor||'—')}];
   const vend=filas.filter(r=>r.d.estado==='Venta').length;
   _abrirModalFunnelEtapa(`Separaciones · ${e.nombre} ${_crzF(e.fecha)}${_crzMod?' · '+_crzMod:''}`,
