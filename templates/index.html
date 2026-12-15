@@ -4368,6 +4368,12 @@ function _flCalcPeriodo(proj, from, to){
   if(from||to) pr=pr.filter(r=>_matchDateRange(r.FechaRegistro, from, to));
   if(_flExcludeExt) pr=pr.filter(r=>!_esRegistroProper(r));
   const lb=pr.filter(r=>String(r.LeadUnicoxMesProyecto||'').toUpperCase()==='SI');
+  // Citas: como visitas/separaciones/ventas, por la FECHA DE LA CITA en el período
+  // (aunque el lead se haya registrado meses antes), no por el mes de registro del lead.
+  let ci=(D.prospectos||[]).filter(r=>{const s=String(r.FechaCitado||'').trim();return s&&s!=='nan'&&s!=='None'&&s!=='-';});
+  if(proj) ci=ci.filter(r=>matchProj(r.Proyecto, proj));
+  if(from||to) ci=ci.filter(r=>_matchDateRange(r.FechaCitado, from, to));
+  if(_flExcludeExt) ci=ci.filter(r=>!_esRegistroProper(r));
   let vi=(D.visitas||[]).filter(r=>String(r.VisitaUnicaxMesProyecto||'').toUpperCase()==='SI');
   vi=vi.filter(r=>normStr(r.TipoInmueble||'').includes('departamento')); // igual que Separaciones y Ventas: el funnel es solo Departamento
   if(proj) vi=vi.filter(r=>matchProj(r.Proyecto, proj));
@@ -4389,12 +4395,12 @@ function _flCalcPeriodo(proj, from, to){
   const trV=lb.map(r=>parseFloat(r.TiempoRespuesta_min||'')).filter(v=>!isNaN(v)&&v>=0).sort((a,b)=>a-b);
   const _validDate=v=>{const s=String(v||'').trim();return s&&s!=='nan'&&s!=='None'&&s!=='-'&&s!=='';};
   return {
-    lb, pr, visF:vi, sp, ve, veDev,
+    lb, pr, citasL:ci, visF:vi, sp, ve, veDev,
     leadsTotal:lb.length,
     leadsDNI:lb.filter(r=>{const d=String(r.NroDocumento||'').trim();return d&&d!=='nan'&&d!=='None'&&d!=='0';}).length,
     leadsDigital:lb.filter(r=>_isDigital(r.ComoSeEntero)).length,
     prospectos:lb.filter(_esContactado).length,
-    citasN:lb.filter(r=>_validDate(r.FechaCitado)).length,
+    citasN:ci.length,
     visitasN:vi.length, separacionesN:sp.length, ventasN:ve.length,
     medTR:trV.length?trV[Math.floor(trV.length/2)]:null,
   };
@@ -4756,7 +4762,7 @@ const _flValidDate=v=>{const s=String(v||'').trim();return !!s&&s!=='nan'&&s!=='
 const FL_ETAPAS=[
   {key:'leadsTotal',  name:'Leads',        n:d=>d.leadsTotal,    rows:d=>d.lb,                                     of:''},
   {key:'contactados', name:'Contactados',  n:d=>d.prospectos,    rows:d=>d.lb.filter(_esContactado),               of:'de leads'},
-  {key:'citas',       name:'Citas',        n:d=>d.citasN,        rows:d=>d.lb.filter(r=>_flValidDate(r.FechaCitado)), of:'de contactados'},
+  {key:'citas',       name:'Citas',        n:d=>d.citasN,        rows:d=>d.citasL, of:'de contactados'},
   {key:'visitas',     name:'Visitas',      n:d=>d.visitasN,      rows:d=>d.visF,                                   of:'de citas'},
   {key:'separaciones',name:'Separaciones', n:d=>d.separacionesN, rows:d=>d.sp,                                     of:'de visitas'},
   {key:'ventas',      name:'Ventas',       n:d=>d.ventasN,       rows:d=>d.ve,                                     of:'de separaciones'},
@@ -8806,7 +8812,7 @@ function _flAbrirEtapa(stageKey, which){
       filas=d.lb.filter(_esContactado);
       titulo='Contactados'; cols=FL_LEAD_COLS; break;
     case 'citas':
-      filas=d.lb.filter(r=>_validDate(r.FechaCitado));
+      filas=d.citasL;
       titulo='Citas Generadas'; cols=FL_CITAS_COLS; break;
     case 'visitas':
       filas=d.visF; titulo='Visitas'; cols=FL_VISITA_COLS; break;
