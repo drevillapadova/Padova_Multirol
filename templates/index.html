@@ -4225,6 +4225,8 @@ const FL_DIM_OPTS = [
   {val:'distrito',  lbl:'Distrito',         stages:['visita','separacion','venta'],    fn: r=>String(r.Distrito_Procedencia||r.Distrito||'Sin distrito').trim()},
   {val:'estadovta', lbl:'Estado de venta',  stages:['venta'],                          fn: r=>String(r.EstadoOC||'').trim()==='Devuelto'?'Devuelto':'Vigente'},
   {val:'financ',    lbl:'Financiamiento',   stages:['separacion','venta'],             fn: r=>String(r.TipoFinanciamiento||'Sin dato').trim()},
+  // Motivo de la devolución (Stock: MotivoDevolucion). Las separaciones no devueltas quedan como "No devuelta".
+  {val:'motivodev', lbl:'Motivo de devolución', stages:['separacion'],                 fn: r=>_flMotivoDev(r)},
   {val:'motivo',    lbl:'Motivo Cerrado',   stages:['leads','contactados'],            fn: r=>String(r.Motivo_Cerrado_Actual||r.MotivoCierre||'Sin motivo').trim()},
 ];
 
@@ -8591,6 +8593,11 @@ const FL_VISITA_COLS=[
 // N° de departamento: Stock lo trae como NroInmuebleActual y Ventas como NroInmueble
 // (a veces con ".0" al final).
 const _flNroDpto = r=>String(r.NroInmuebleActual||r.NroInmueble||'').trim().replace(/\.0+$/,'') || '—';
+const _flMotivoDev = r=>{
+  const m=String(r.MotivoDevolucion||'').trim();
+  if(m && m!=='nan' && m!=='None') return m;
+  return /DEVUEL/i.test(String(r.Estado||'')) ? 'Sin motivo' : 'No devuelta';
+};
 const FL_SEP_COLS=[
   {label:'Nombre',         get:_flNombreCompleto},
   {label:'DNI',            get:_flDNI, align:'center'},
@@ -8604,6 +8611,7 @@ const FL_SEP_COLS=[
   {label:'F. Registro',    get:r=>_flFmtFecha(_flFechaRegistroPara(r)), align:'center', sortVal:r=>_flIsoFecha(_flFechaRegistroPara(r))},
   {label:'F. Separación', get:r=>_flFmtFecha(r.FechaSepDefinitiva), align:'center', sortVal:r=>_flIsoFecha(r.FechaSepDefinitiva)},
   {label:'Estado',         get:r=>String(r.Estado||'').trim()||'—', align:'center'},
+  {label:'Motivo devolución', get:r=>{const m=_flMotivoDev(r);return m==='No devuelta'?'—':m;}, align:'center'},
 ];
 // Fecha de separación de una venta: Ventas no la trae, está en Stock (FechaSepDefinitiva).
 // Se cruza por Proyecto + N° de inmueble + DNI del comprador. Si la unidad tuvo más de
