@@ -1897,6 +1897,7 @@ const _meApiOk = path => !window.ME || !window.ME.apis || window.ME.apis.include
     <button class="tab-btn" id="dir-tab-detalle" onclick="setDirTab('detalle',this)">Detalle de ventas</button>
     <button class="tab-btn" id="dir-tab-separaciones" onclick="setDirTab('separaciones',this)">Detalle de separaciones</button>
     <button class="tab-btn" id="dir-tab-buscador" onclick="setDirTab('buscador',this)">Buscador de clientes</button>
+    <button class="tab-btn" id="dir-tab-propietarios" onclick="setDirTab('propietarios',this)">Propietarios</button>
   </div>
   <div id="dir-content"><div class="loading">Cargando...</div></div>
 </div>
@@ -2875,6 +2876,64 @@ function setDirTab(tab,el){
   renderDirector();
 }
 
+// ── Pestaña Propietarios: qué tiene cada comprador (depa + estacionamiento + depósito…) ──
+// Ventas trae una fila por inmueble con el DNI del titular; se juntan por cliente + proyecto
+// (el estacionamiento muchas veces se compra en otra operación). Solo ventas vigentes, todas
+// las fechas (sin filtro de período ni de tipo), respetando el filtro de proyecto.
+let _dirPropModo='con', _dirPropBusq='', _dirPropProjs=[];
+function _dirPropFilas(projArr){
+  const g=new Map();
+  (D.ventas||[]).forEach(r=>{
+    if(!_projOk(projArr, r.Proyecto)) return;
+    const dni=String(r.NroDocumentoTitular||'').trim();
+    const key=String(r.Proyecto||'').trim()+'|'+(dni||String(r.NombresTitular||'').trim().toUpperCase());
+    let o=g.get(key);
+    if(!o){ o={cliente:_flNombreCompleto(r), dni, cel:String(r.TelefonoCelular||'').trim(), proyecto:String(r.Proyecto||'').trim(),
+               dep:[], est:[], deposito:[], otros:[], fv:'', asesor:_flAsesor(r)}; g.set(key,o); }
+    if(!o.cel) o.cel=String(r.TelefonoCelular||'').trim();
+    const t=normStr(r.TipoInmueble||''), nro=String(r.NroInmueble||'').trim().replace(/\.0$/,'');
+    if(t.includes('departamento')){ o.dep.push(nro); const f=String(r.FechaVenta||r.FechaEntrega_Minuta||''); if(!o.fv||(f&&f<o.fv)) o.fv=f; o.asesor=_flAsesor(r); }
+    else if(t.includes('estacionamiento') && !t.includes('bicicleta')) o.est.push(nro);
+    else if(t.includes('deposito')) o.deposito.push(nro);
+    else o.otros.push((String(r.TipoInmueble||'').trim()+' '+nro).trim());
+  });
+  return [...g.values()].filter(o=>o.dep.length);
+}
+function _dirPropSet(k,v){ if(k==='modo') _dirPropModo=v; else _dirPropBusq=v; _dirPropPintar(); }
+function _dirPropRender(projArr){
+  _dirPropProjs=projArr;
+  document.getElementById('dir-content').innerHTML=`<section class="mk-card">
+    <div class="mk-card-hd"><div><h3>Propietarios</h3><p>Compradores de departamento y los estacionamientos / depósitos que tienen en el mismo proyecto · ventas vigentes desde abr-2023 (cruce por DNI)</p></div>
+      <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#dir-prop-tabla','propietarios_'+_dirPropModo)">↓ Excel</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:0 16px 12px">
+      <div class="mk-seg" id="dir-prop-seg"></div>
+      <input type="text" class="mk-search" style="max-width:340px;padding-top:7px;padding-bottom:7px" placeholder="Buscar: cliente, DNI, N° de depa o estacionamiento" value="${_flEsc(_dirPropBusq)}" oninput="_dirPropSet('busq',this.value)">
+      <span id="dir-prop-n" style="font-size:12px;color:var(--ink-3)"></span>
+    </div>
+    <div class="mk-tbl-wrap" style="padding:0 12px 14px"><table class="mk-tbl lines" id="dir-prop-tabla" style="min-width:900px">
+      <thead><tr><th>Cliente</th><th>DNI</th><th>Celular</th><th>Proyecto</th><th>Dpto.</th><th>Estacionamiento</th><th>Depósito</th><th>F. venta</th><th>Asesor</th></tr></thead>
+      <tbody></tbody></table></div></section>`;
+  _dirPropPintar();
+}
+function _dirPropPintar(){
+  const todas=_dirPropFilas(_dirPropProjs);
+  const nCon=todas.filter(o=>o.est.length).length;
+  const seg=document.getElementById('dir-prop-seg'); if(!seg) return;
+  seg.innerHTML=[['con','Con estacionamiento',nCon],['sin','Sin estacionamiento',todas.length-nCon],['todos','Todos',todas.length]]
+    .map(([k,l,n])=>`<button type="button" class="${_dirPropModo===k?'on':''}" onclick="_dirPropSet('modo','${k}')">${l} (${fN(n)})</button>`).join('');
+  const q=normStr(_dirPropBusq.trim());
+  const filas=todas.filter(o=>_dirPropModo==='todos'||(_dirPropModo==='con')===(o.est.length>0))
+    .filter(o=>!q||normStr([o.cliente,o.dni,o.proyecto,...o.dep,...o.est,...o.deposito].join(' ')).includes(q))
+    .sort((a,b)=>a.proyecto.localeCompare(b.proyecto)||a.cliente.localeCompare(b.cliente));
+  const lst=a=>a.length?_flEsc(a.join(', ')):'<span style="color:var(--ink-4)">—</span>';
+  document.querySelector('#dir-prop-tabla tbody').innerHTML=filas.map(o=>`<tr>
+    <td>${_flEsc(o.cliente)}</td><td style="text-align:center">${_flEsc(o.dni||'—')}</td><td style="text-align:center">${_flEsc(o.cel||'—')}</td>
+    <td>${_flEsc(o.proyecto)}</td><td style="text-align:center">${lst(o.dep)}</td><td style="text-align:center">${lst(o.est)}</td>
+    <td style="text-align:center">${lst(o.deposito)}</td><td style="text-align:center">${_flFmtFecha(o.fv)}</td><td>${_flEsc(o.asesor||'—')}</td></tr>`).join('')
+    || '<tr><td colspan="9" style="text-align:center;color:var(--ink-4);padding:18px">Sin propietarios con este filtro</td></tr>';
+  document.getElementById('dir-prop-n').textContent=fN(filas.length)+' propietarios';
+}
+
 // ── Pestaña Detalle del Resumen comercial: tabla de todas las ventas ───────────
 // Una fila por unidad vendida. m² = área efectiva de Stock (techada + 50% libre),
 // cruzada por proyecto + N° de unidad + DNI del comprador (igual que el precio/m²).
@@ -3506,6 +3565,10 @@ function renderDirector(){
 
   if(_dirTab==='buscador'){
     _renderDirDetalle(vGlob);
+    return;
+  }
+  if(_dirTab==='propietarios'){
+    _dirPropRender(projArr);
     return;
   }
   if(_dirTab==='detalle'){
