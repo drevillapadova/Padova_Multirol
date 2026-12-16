@@ -28,6 +28,12 @@ from webdriver_manager.chrome import ChromeDriverManager
 # ============================================================
 
 _TC_CACHE = {}
+# TCs reales obtenidos de la API en esta corrida (se guardan en la pestaña TC del Sheet)
+_TC_NUEVOS = {}
+# Fechas más antiguas que esto se toman de la pestaña TC (ya no cambian);
+# las recientes se vuelven a consultar a la API.
+TC_MESES_MARGEN = 3
+TC_SHEET_NAME = "TC"
 
 
 def _fetch_tc_eapi(fecha_str):
@@ -100,6 +106,8 @@ def get_tipo_cambio(fecha=None):
             print(f"   -> [TC] {fecha_str}: S/ {tc} (SBS/SUNAT, {'mismo día' if dias_atras == 0 else f'{dias_atras}d antes'})")
             _TC_CACHE[fecha_str] = tc
             _TC_CACHE[f] = tc
+            _TC_NUEVOS[fecha_str] = tc
+            _TC_NUEVOS[f] = tc
             return tc
 
     print(f"   -> [TC] Sin datos para {fecha_str}, usando respaldo: S/ {TC_RESPALDO}")
@@ -1354,6 +1362,81 @@ def subir_tab(spreadsheet, tab_name, df, batch_size=2000):
         print(f"   !! Error subiendo {tab_name}: {e}")
 
 
+def _gsheets_client():
+    scopes = ["https://www.googleapis.com/auth/spreadsheets",
+              "https://www.googleapis.com/auth/drive"]
+    creds = ServiceCredentials.from_service_account_file(GSHEETS_CREDENTIALS_FILE, scopes=scopes)
+    return gspread.authorize(creds)
+
+
+def _tc_fecha_corte():
+    """Fechas anteriores a esta se consideran definitivas y se toman de la pestaña TC."""
+    corte = pd.Timestamp(datetime.now().date()) - pd.DateOffset(months=TC_MESES_MARGEN)
+    return corte.strftime("%Y-%m-%d")
+
+
+def cargar_tc_guardados():
+    """Precarga _TC_CACHE con los TC guardados en la pestaña TC del Sheet, solo
+    para fechas con más de TC_MESES_MARGEN meses de antigüedad (las pasadas no
+    cambian). Las fechas recientes se vuelven a consultar a la API."""
+    print(f"\n>> [TC] Cargando tipos de cambio guardados (pestaña {TC_SHEET_NAME})...")
+    try:
+        ws = _gsheets_client().open_by_key(GSHEETS_SPREADSHEET_ID).worksheet(TC_SHEET_NAME)
+    except gspread.exceptions.WorksheetNotFound:
+        print("   -> [TC] Pestaña TC no existe todavía; se creará al final de esta corrida")
+        return
+    except Exception as e:
+        print(f"!! [TC] No se pudo leer la pestaña TC (se consultará la API): {e}")
+        return
+
+    corte = _tc_fecha_corte()
+    cargados = 0
+    for fila in ws.get_all_values()[1:]:
+        if len(fila) < 2:
+            continue
+        fecha, valor = fila[0].strip()[:10], fila[1].strip()
+        if not fecha or fecha >= corte:
+            continue
+        try:
+            _TC_CACHE[fecha] = float(valor.replace(",", "."))
+            cargados += 1
+        except ValueError:
+            continue
+    print(f"   -> [TC] {cargados} TC guardados cargados (fechas anteriores a {corte}); "
+          f"desde {corte} se consulta la API")
+
+
+def guardar_tc_nuevos():
+    """Agrega/actualiza en la pestaña TC los TC obtenidos de la API en esta corrida.
+    Nunca guarda el TC de respaldo (solo valores reales de eApi/BCRP)."""
+    if not _TC_NUEVOS:
+        print("\n>> [TC] Sin tipos de cambio nuevos que guardar")
+        return
+    print(f"\n>> [TC] Guardando {len(_TC_NUEVOS)} tipos de cambio en la pestaña {TC_SHEET_NAME}...")
+    try:
+        spreadsheet = _gsheets_client().open_by_key(GSHEETS_SPREADSHEET_ID)
+        try:
+            ws = spreadsheet.worksheet(TC_SHEET_NAME)
+            existentes = {}
+            for fila in ws.get_all_values()[1:]:
+                if len(fila) >= 2 and fila[0].strip():
+                    existentes[fila[0].strip()[:10]] = fila[1].strip()
+        except gspread.exceptions.WorksheetNotFound:
+            ws = spreadsheet.add_worksheet(title=TC_SHEET_NAME, rows=3000, cols=2)
+            existentes = {}
+
+        for fecha, tc in _TC_NUEVOS.items():
+            existentes[fecha] = str(tc)
+        data = [["Fecha", "TC"]] + [[f, existentes[f]] for f in sorted(existentes)]
+
+        ws.clear()
+        ws.resize(rows=max(len(data), 2), cols=2)
+        ws.update(data, value_input_option="RAW")
+        print(f"   -> [OK] Pestaña TC actualizada ({len(data) - 1} fechas)")
+    except Exception as e:
+        print(f"!! [TC] No se pudo guardar la pestaña TC: {e}")
+
+
 def upload_to_gsheets(df_ventas, df_stock, df_prospectos=None, df_visitas=None, df_ingreso_deposito=None, df_flujo_caja=None, df_escritura=None):
     print("\n>> [GOOGLE SHEETS] Actualizando dashboard multi-rol...")
     try:
@@ -1467,6 +1550,10 @@ def main():
         print(f"!! ERROR Escritura Pública: {e} — continuando")
 
     driver.quit()
+
+    # Precargar TC guardados (fechas > TC_MESES_MARGEN meses): las pasadas no cambian
+    # y así no se vuelve a consultar la API por cada fecha histórica.
+    cargar_tc_guardados()
 
     # Leer stock crudo para corrección de moneda
     df_stock_crudo = None
@@ -1622,6 +1709,9 @@ def main():
             upload_to_gsheets(df_v_gs, df_s_gs, df_prospectos, df_visitas, df_ingreso_deposito, df_flujo_caja, df_escritura)
         except Exception as e:
             print(f"!! GSHEETS ERROR: {e}")
+
+    # Guardar en la pestaña TC los tipos de cambio consultados en esta corrida
+    guardar_tc_nuevos()
 
     print("\n" + "="*70)
     print("   PIPELINE COMPLETADO")
