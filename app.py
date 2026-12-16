@@ -964,92 +964,6 @@ def _etapa_lomas_escritura(registros, flujo_caja):
     return out
 
 
-def _canal_ultimo_registro(cache):
-    """Canal del STOCK (separaciones) = el del ÚLTIMO registro de prospecto del cliente
-    (las ventas usan el canal del reporte de Ventas, ver más abajo).
-
-    Los reportes de ventas y de stock de Evolta traen el ComoSeEntero del PRIMER
-    registro del cliente (su FechaProspecto). Si después el cliente volvió a
-    entrar por otro canal (p. ej. Helio 706: primero META ADS sin DNI a las 17:32,
-    luego "Feria Nexo" a las 17:36), Evolta en su ficha muestra el último, que es
-    el que se quiere ver. Aquí se busca, por DNI y proyecto, el último registro de
-    PROSPECTOS hasta la fecha de la venta (o de la separación en stock) y se usa
-    su canal y forma de contacto. El original queda en ComoSeEntero_Origen.
-    Solo cambia lo que se puede cruzar: si el cliente no tiene otro registro con
-    DNI en PROSPECTOS, se queda el canal de Evolta. Las ventas de Proper
-    (vendedor "Proper") no se tocan.
-    """
-    def _clave(proj):
-        p = str(proj or "").upper().strip()
-        return "LOMAS DE CARABAYLLO" if "LOMAS DE CARABAYLLO" in p else p
-
-    def _dni(v):
-        return re.sub(r"\.0+$", "", str(v or "").strip())
-
-    regs = {}
-    for r in cache.get("prospectos") or []:
-        dni, canal = _dni(r.get("NroDocumento")), str(r.get("ComoSeEntero", "")).strip()
-        if not dni or not canal:
-            continue
-        f = pd.to_datetime(r.get("FechaRegistro"), errors="coerce")
-        if pd.isna(f):
-            continue
-        regs.setdefault((_clave(r.get("Proyecto")), dni), []).append(
-            (f, canal, str(r.get("FormaContacto", "")).strip()))
-    for lst in regs.values():
-        lst.sort(key=lambda x: x[0])
-
-    def _es_proper(r):
-        v = re.sub(r"\s+", " ", str(r.get("Responsable") or r.get("Vendedor") or r.get("Asesor") or "")).strip().lower()
-        return v in ("proper", "proper proper")
-
-    def _corregir(r, dni, fecha_tope):
-        # Excepción: si la vendió Proper, se queda con el canal de Evolta (PROPER),
-        # aunque el cliente también haya dejado un formulario de Meta u otro canal.
-        if _es_proper(r):
-            return False
-        lst = regs.get((_clave(r.get("Proyecto")), dni))
-        if not lst:
-            return False
-        tope = pd.to_datetime(fecha_tope, errors="coerce")
-        # Sin fecha de venta/separación no se sabe qué registro era el vigente
-        # (p. ej. separaciones devueltas en stock, que vienen sin FechaSepDefinitiva):
-        # se deja el canal de Evolta. Si no, un registro MUY posterior (Orué 1404/1405:
-        # separó en marzo por Proper y en noviembre entró como INVERSIFICA) se
-        # adueñaría de una separación que no fue suya.
-        if pd.isna(tope):
-            return False
-        validos = [x for x in lst if x[0] <= tope + pd.Timedelta(minutes=1)]
-        if not validos:
-            return False
-        f_ult, canal, forma = validos[-1]
-        # Si el último registro ES el mismo que trae el reporte (misma
-        # FechaProspecto), manda el reporte: puede que en Evolta le hayan editado
-        # el canal y PROSPECTOS todavía tenga el valor viejo (Helio 1008: el
-        # reporte ya dice INVERSIFICA y PROSPECTOS sigue con "Base UVA").
-        f_rep = pd.to_datetime(r.get("FechaProspecto"), errors="coerce")
-        if pd.notna(f_rep) and f_ult <= f_rep + pd.Timedelta(minutes=1):
-            return False
-        actual = str(r.get("ComoSeEntero", "")).strip()
-        if canal == actual:
-            return False
-        r["ComoSeEntero_Origen"] = actual
-        r["ComoSeEntero"] = canal
-        if forma:
-            r["FormaContacto"] = forma
-        return True
-
-    # Solo SEPARACIONES (Stock). Las ventas se quedan con el canal del reporte de
-    # Ventas (decisión del 10/12/2026: Orué 1805 separó por "Paso por la zona" y
-    # después se registró por INVERSIFICA; la venta debe decir lo del reporte).
-    n = 0
-    for r in cache.get("stock") or []:
-        dni = _dni(r.get("NroDocumento"))
-        if dni:
-            n += _corregir(r, dni, r.get("FechaSepDefinitiva"))
-    print(f"   -> Canal del último registro de prospecto: {n} filas corregidas")
-
-
 MODELO_POR_NUMERO_PROYECTOS = ("HELIO - SANTA BEATRIZ",)
 
 
@@ -1119,7 +1033,9 @@ def actualizar_cache():
                                       if str(r.get("EstadoOC", "")).strip() == "Devuelto"]
         _cache["ventas"] = [r for r in _cache["ventas"]
                             if str(r.get("EstadoOC", "")).strip() == "Activo"]
-    _canal_ultimo_registro(_cache)
+    # El canal (ComoSeEntero) de ventas y separaciones es el que trae Evolta en sus reportes,
+    # sin reglas propias (16/12/2026: la regla del "último registro de prospecto" se quitó porque
+    # no coincidía con la ficha del contacto en Evolta, p. ej. Helio 2105).
     _modelo_por_numero(_cache)
     # FechaVisita es el campo canónico confirmado en el Google Sheets de visitas
     _cache["updated_at"] = datetime.now(LIMA).strftime("%d/%m/%Y %H:%M")
