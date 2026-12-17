@@ -6355,6 +6355,7 @@ function renderAdmVentas(){
     const key = _admKeyUnidad(r);
     if(key!=='||' && !(key in tipoFinByUnidad)) tipoFinByUnidad[key] = String(r.TipoFinanciamiento||'').trim() || 'Sin dato';
   });
+  _admFinByUnidad = tipoFinByUnidad;
   ingDep.forEach(dep=>{
     const fecha = String(dep.Fecha_Pago||dep.Fecha_Programada||'').trim();
     if((_admDesde||_admHasta) && !_matchDateRange(fecha, _admDesde, _admHasta)) return;
@@ -6544,6 +6545,17 @@ function _renderAdmCanalCobranza(fc, ingDep, FX){
 // de ese canal en el período filtrado. Reusa el popup genérico de columnas
 // dinámicas de Marketing (_abrirModalFunnelEtapa), igual que hacía el popup
 // "Cobrado real" que existía antes de fusionar los gráficos de Cobranza.
+// Columnas comunes de los popups de Adm. de Ventas: Proyecto y tipo de financiamiento
+// (hipotecario, ahorro, directo…). Las filas de Ingreso x Depósito no traen el
+// financiamiento: se busca por unidad en Flujo de Caja (_admFinByUnidad).
+let _admFinByUnidad = {};
+const _admFinDe = r => {
+  const t = String(r.TipoFinanciamiento||'').trim() || _admFinByUnidad[_admKeyUnidad(r)] || '';
+  return (t.split('/')[0].trim()) || '—';
+};
+const _ADM_COL_PROY = {label:'Proyecto', align:'center', get:r=>String(r.Proyecto||'').trim()||'—'};
+const _ADM_COL_FIN  = {label:'Financiamiento', align:'center', get:_admFinDe};
+
 function _admAbrirCanalDetalle(canal){
   const d = _admCanalPorCanal[canal];
   if(!d) return;
@@ -6556,6 +6568,7 @@ function _admAbrirCanalDetalle(canal){
       const v = _admCanalVendedorByUnidad[_admKeyUnidad(r)];
       return v ? ((typeof _flTitleCase==='function'?_flTitleCase(v):v)) : '—';
     }},
+    _ADM_COL_FIN,
     {label:'Fecha Pago', get:r=>_flFmtFecha(r.Fecha_Pago||r.Fecha_Programada), align:'center', sortVal:r=>_flIsoFecha(r.Fecha_Pago||r.Fecha_Programada)},
     {label:'Monto Pagado', align:'right', get:r=>{
       const esUSD = (_admCanalMonedaByUnidad[_admKeyUnidad(r)]||'').includes('DOLAR');
@@ -6859,6 +6872,7 @@ function _admAbrirLiberadoMes(ym, mesLabel){
     {label:'DNI', align:'center', get:r=>String(r.NroDocumentoTitular||'—')},
     {label:'N° Dpto.', align:'center', get:r=>_admUnidadesTxt(r,'<br>')},
     {label:'Proyecto', align:'center', get:r=>String(r.Proyecto||'—')},
+    _ADM_COL_FIN,
     {label:'Moneda', align:'center', get:r=>_detMonedaBadge(_detEsUSD(r))},
     {label:'Monto Liberado', align:'center', get:r=>_detMonto(_detNum(r._montoLiberado||r.Pagos_Recibido), _detEsUSD(r))},
   ];
@@ -8171,6 +8185,7 @@ function _abrirModalCuotasMes(fc, mesCol, mesLabel, FX, ingDep, mesYM){
     {label:'DNI', align:'center', get:r=>String(r.NroDocumentoTitular||'—')},
     {label:'Proyecto', align:'center', get:r=>String(r.Proyecto||'').trim()||'—'},
     {label:'N° Dpto.', align:'center', get:r=>_admUnidadesTxt(r,'<br>')},
+    _ADM_COL_FIN,
     {label:'Monto Cuota', align:'center', get:r=>_detMonto(_h(r).montoCuota, _detEsUSD(r))},
     {label:'Moneda', align:'center', get:r=>_detMonedaBadge(_detEsUSD(r))},
     {label:'Monto Pagado', align:'center', get:r=>_detMonto(_h(r).montoPagado, _detEsUSD(r))},
@@ -8273,6 +8288,7 @@ function _abrirModalCobradoPorCobrar(fc, mesCol, mesLabel, FX, ingDep, mesYM){
     // Día exacto de vencimiento — solo se sabe cuando el cronograma (Ingreso x
     // Depósito) rastrea esa cuota; Flujo de Caja no tiene día, solo mes.
     {label:'Fecha Programada', align:'center', get:r=>_fFecha(_fechaProgramadaDe(r))},
+    _ADM_COL_PROY,
     {label:'N° Dpto.', align:'center', get:r=>_admUnidadesTxt(r,'<br>')},
     // Torre solo tiene sentido en proyectos con varios edificios (Sunny, Lomas
     // 4/5, Domingo Orué) — en Litoral y Helio ese campo solo repite el nombre
@@ -8281,7 +8297,7 @@ function _abrirModalCobradoPorCobrar(fc, mesCol, mesLabel, FX, ingDep, mesYM){
       const conTorre = ['SUNNY','LOMAS DE CARABAYLLO 4','LOMAS DE CARABAYLLO 5','DOMINGO ORUE'];
       return conTorre.includes(String(r.Proyecto||'').trim().toUpperCase()) ? String(r.Nombre_Tipo_Construccion_1||'—') : '—';
     }},
-    {label:'Financiamiento', align:'center', get:r=>String(r.TipoFinanciamiento||'').trim()||'—'},
+    _ADM_COL_FIN,
     {label:'Monto Cuota', align:'center', get:r=>_detMonto(_montoCuotaDe(r), _detEsUSD(r))},
     {label:'Moneda', align:'center', get:r=>_detMonedaBadge(_detEsUSD(r))},
     {label:'Monto Pagado', align:'center', get:r=>_detMonto(_montoPagadoDe(r), _detEsUSD(r))},
@@ -8394,6 +8410,7 @@ function _abrirDetalleCobrado(moneda){
     {label:'Proyecto', get:r=>String(r.Proyecto||'—'), align:'center'},
     {label:'N° Dpto.', get:r=>_admUnidadesTxt(r,'<br>'), align:'center'},
     {label:'Vendedor', get:vend, align:'center'},
+    _ADM_COL_FIN,
     {label:'Fecha Pago', get:r=>_flFmtFecha(fp(r)), align:'center', sortVal:r=>_flIsoFecha(fp(r))},
     {label:'Monto Pagado ('+sim+')', get:r=>sim+' '+_detFmtMonto(monto(r)), align:'center', sortVal:monto, numeric:true},
   ];
@@ -8455,8 +8472,10 @@ function _abrirModalFinanciamiento(fc, tipo, estado, FX, moneda){
   const cols = [
     {label:'Cliente', get:r=>_detTitular(r)},
     {label:'DNI', align:'center', get:r=>String(r.NroDocumentoTitular||'—')},
+    _ADM_COL_PROY,
     {label:'N° Dpto.', align:'center', get:r=>r._u.nro},
     {label:'Tipo', align:'center', get:r=>r._u.tp||'—'},
+    _ADM_COL_FIN,
     // Solo en Pendientes: próxima cuota con saldo (mes más antiguo con saldo en Flujo de
     // Caja). Flujo de Caja solo conoce el mes, así que todas las filas muestran "Mes AAAA".
     ...(estado==='cobrado' ? [] : [{label:'Fecha Pago Programado', align:'center', get:_soloPrimera(_fechaPendiente), sortVal:r=>_fechaPendienteIso(r)}]),
