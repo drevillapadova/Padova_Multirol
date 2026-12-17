@@ -704,6 +704,13 @@ html.dark .pr-sw i{background:#475569}
 .delta-up{color:var(--ok);font-size:11px;font-weight:600}
 .delta-down{color:var(--bad);font-size:11px;font-weight:600}
 .delta-neu{color:var(--ink-4);font-size:11px}
+.mk-cmp th,.mk-cmp td{text-align:center}
+.mk-cmp th:first-child,.mk-cmp td:first-child{text-align:left}
+.mk-cmp th.cmp-grp{border-left:2px solid var(--line);border-bottom:1px solid var(--line)}
+.mk-cmp th.cmp-a,.mk-cmp td.cmp-a{border-left:2px solid var(--line)}
+.mk-cmp th.cmp-b,.mk-cmp td.cmp-b{background:var(--mk-inset);color:var(--ink-3)}
+.mk-cmp th.cmp-a,.mk-cmp th.cmp-b{font-size:10.5px;font-weight:600;text-transform:none;letter-spacing:0}
+.mk-cmp td small{display:block;font-size:11px;color:var(--ink-4);font-weight:500}
 
 /* ── LOADING / ERROR ── */
 .loading{text-align:center;padding:40px;color:var(--ink-4);font-size:13px}
@@ -4914,6 +4921,47 @@ function _flTablaProyectos(proj, conCantidades, tblId){
     <tbody>${proyectos.map(p=>fila(p,calc(p),false)).join('')}${fila(null,gen,true)}</tbody></table></div>`;
 }
 
+// Modo Comparar: por cada etapa, dos columnas lado a lado (período actual | comparación).
+// La tasa del período actual sale en verde si mejoró y en rojo si empeoró.
+function _flTablaProyectosComp(proj, tblId, cmp, lblA){
+  const proyectos=proj ? [].concat(proj) : DIR_PROJS.filter(v=>!/litoral|carabayllo 4/i.test(v));
+  const calcA=p=>_flCohorte ? _flCalcCohorte(p,_flDateFrom,_flDateTo) : _flCalcPeriodo(p,_flDateFrom,_flDateTo);
+  const calcB=p=>_flCohorte ? _flCalcCohorte(p,cmp.from,cmp.to) : _flCalcPeriodo(p,cmp.from,cmp.to);
+  const tasa=(n,b)=>b?n/b*100:null;
+  const etapas=[
+    {h:'Leads',        v:d=>d.leadsTotal, n:null, cant:true},
+    {h:'→ Contacto',   v:d=>tasa(d.prospectos,d.leadsTotal),  n:d=>d.prospectos},
+    {h:'→ Visita',     v:d=>tasa(d.visitasN,d.prospectos),    n:d=>d.visitasN},
+    {h:'→ Separación', v:d=>tasa(d.separacionesN,d.visitasN), n:d=>d.separacionesN},
+    {h:'→ Venta',      v:d=>tasa(d.ventasN,d.separacionesN),  n:d=>d.ventasN},
+    {h:'Global',       v:d=>tasa(d.ventasN,d.leadsTotal),     n:null},
+  ];
+  const fmtA=(e,a,b)=>{
+    if(e.cant) return `<b>${fN(a)}</b>`;
+    if(a==null) return '—';
+    const col = b==null||Math.abs(a-b)<0.05 ? 'var(--ink)' : a>b ? 'var(--ok)' : 'var(--bad)';
+    const fl  = b==null||Math.abs(a-b)<0.05 ? '' : a>b ? ' ▲' : ' ▼';
+    return `<b style="color:${col}">${_flPctTxt(a)}${fl}</b>`;
+  };
+  const fmtB=(e,b)=> e.cant ? fN(b) : (b==null?'—':_flPctTxt(b));
+  const fila=(p,tot)=>{
+    const A=calcA(p), B=calcB(p);
+    const nombre=tot ? '<b>GENERAL</b>' : `<span style="display:inline-flex;align-items:center;gap:8px;font-weight:700"><span class="mk-dot" style="background:${FL_PROJ_COLOR[String(p).toUpperCase()]||'#94a3b8'}"></span>${_flEsc(_flProjShort(p))}</span>`;
+    return `<tr${tot?' class="tot"':''}><td>${nombre}</td>`+etapas.map(e=>{
+      const a=e.v(A), b=e.v(B);
+      const na=e.n?`<small>${fN(e.n(A))}</small>`:'', nb=e.n?`<small>${fN(e.n(B))}</small>`:'';
+      return `<td class="cmp-a">${fmtA(e,a,b)}${na}</td><td class="cmp-b">${fmtB(e,b)}${nb}</td>`;
+    }).join('')+'</tr>';
+  };
+  // cabeceras cortas: "01/12–hoy" | "01/11–17/11"
+  const corto=(f,t)=>{ const d=x=>x?x.slice(8,10)+'/'+x.slice(5,7):''; return f||t ? (d(f)||'inicio')+'–'+(d(t)||'hoy') : 'Todo'; };
+  const sub=`<th class="cmp-a">${corto(_flDateFrom,_flDateTo)}</th><th class="cmp-b">${corto(cmp.from,cmp.to)}</th>`;
+  return `<div class="mk-tbl-wrap"><table class="mk-tbl mk-cmp" id="${tblId}" style="min-width:1100px">
+    <thead><tr><th rowspan="2" style="vertical-align:bottom">Proyecto</th>${etapas.map(e=>`<th colspan="2" class="cmp-grp">${e.h}</th>`).join('')}</tr>
+    <tr>${etapas.map(()=>sub).join('')}</tr></thead>
+    <tbody>${proyectos.map(p=>fila(p,false)).join('')}${fila(proj,true)}</tbody></table></div>`;
+}
+
 // ── TAB FUNNEL ──────────────────────────────────────────────────────────────
 function _flRenderFunnelTab(A,B,C,lblA,lblB){
   const cols=[{w:'A',d:A,t:lblA||'Período',cls:''}];
@@ -5332,9 +5380,9 @@ function renderFunnelMkt(){
   // contra el General. Respeta período, "Excluir Proper" y "Cohorte" de arriba.
   if(_flTab==='conversion'){
     document.getElementById('fl-content').innerHTML=`<section class="mk-card" style="margin:4px 0 16px">
-      <div class="mk-card-hd"><div><h3>Conversión por proyecto</h3><p>Lead › Contactado › Visita › Separado › Vendido · ${lblA}${_flCohorte?' · cohorte':''} · más oscuro = mejor que el General</p></div>
-      <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#fl-tbl-conv','Conversion_por_proyecto','Conversión por proyecto','${lblA}')">↓ Excel</button></div>
-      ${_flTablaProyectos(proj, true, 'fl-tbl-conv')}</section>`;
+      <div class="mk-card-hd"><div><h3>Conversión por proyecto</h3><p>Lead › Contactado › Visita › Separado › Vendido · ${B?`<b>${_flEsc(lblA)}</b> comparado con <b>${_flEsc(lblB)}</b>${_flCohorte?' · cohorte':''} · <span style="color:var(--ok);font-weight:700">verde ▲ mejoró</span> · <span style="color:var(--bad);font-weight:700">rojo ▼ empeoró</span>`:`${lblA}${_flCohorte?' · cohorte':''} · más oscuro = mejor que el General`}</p></div>
+      <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#fl-tbl-conv','Conversion_por_proyecto','Conversión por proyecto','${lblA}${B?' vs '+_flEsc(lblB):''}')">↓ Excel</button></div>
+      ${B ? _flTablaProyectosComp(proj, 'fl-tbl-conv', {from:_flDateFrom2,to:_flDateTo2,lbl:lblB}, lblA) : _flTablaProyectos(proj, true, 'fl-tbl-conv')}</section>`;
     return;
   }
 
