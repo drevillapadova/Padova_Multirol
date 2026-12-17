@@ -1432,6 +1432,9 @@ def _extraer_texto(msg):
 
 @app.route("/api/analizar_ia", methods=["POST"])
 def api_analizar_ia():
+    bloqueo = _limite_ia()
+    if bloqueo:
+        return bloqueo
     try:
         import anthropic
         data = request.get_json(force=True)
@@ -1546,8 +1549,39 @@ Sé directo y práctico. Máximo 150 palabras."""
         return jsonify({"error": str(e)}), 500
 
 
+# ── Límite de uso de la IA por usuario ─────────────────────────────────────
+# Cada consulta a la IA (chat, análisis, PPT) cuesta en la API de Anthropic.
+# Para que nadie dispare la factura, cada usuario (o IP si no hay login) tiene un
+# tope por hora y por día. En memoria: hay un solo worker de gunicorn.
+IA_MAX_HORA = 30
+IA_MAX_DIA = 150
+IA_MAX_PREGUNTA = 2000  # caracteres por pregunta del chat
+_ia_uso = {}  # quien -> [timestamps]
+
+
+def _limite_ia():
+    """None si puede usar la IA; si no, la respuesta 429 con el motivo."""
+    quien = _usuario_actual() or request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
+    ahora = time.time()
+    usos = [t for t in _ia_uso.get(quien, []) if ahora - t < 86400]
+    en_hora = sum(1 for t in usos if ahora - t < 3600)
+    if en_hora >= IA_MAX_HORA:
+        espera = int((3600 - (ahora - min(t for t in usos if ahora - t < 3600))) // 60) + 1
+        _ia_uso[quien] = usos
+        return jsonify({"error": f"Llegaste al límite de {IA_MAX_HORA} consultas a la IA por hora. Vuelve a intentar en {espera} min."}), 429
+    if len(usos) >= IA_MAX_DIA:
+        _ia_uso[quien] = usos
+        return jsonify({"error": f"Llegaste al límite de {IA_MAX_DIA} consultas a la IA por día. Vuelve a intentar mañana."}), 429
+    usos.append(ahora)
+    _ia_uso[quien] = usos
+    return None
+
+
 @app.route("/api/generar_ppt_marketing", methods=["POST"])
 def api_generar_ppt_marketing():
+    bloqueo = _limite_ia()
+    if bloqueo:
+        return bloqueo
     try:
         import anthropic
         from ppt_marketing import generar_ppt
@@ -1610,6 +1644,9 @@ Responde ÚNICAMENTE con un JSON válido (sin texto extra, sin markdown, sin \\`
 
 @app.route("/api/chat_ia", methods=["POST"])
 def api_chat_ia():
+    bloqueo = _limite_ia()
+    if bloqueo:
+        return bloqueo
     try:
         import anthropic
         data       = request.get_json(force=True)
@@ -1621,7 +1658,7 @@ def api_chat_ia():
         analisis_previo          = data.get("analisis_previo")
         analisis_previo_periodo  = data.get("analisis_previo_periodo")
         history  = data.get("history", [])
-        question = data.get("question", "")
+        question = str(data.get("question", ""))[:IA_MAX_PREGUNTA]
 
         # Compatibilidad con el formato viejo (contexto en texto plano)
         context_legacy = data.get("context", "")
