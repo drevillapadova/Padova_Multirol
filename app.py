@@ -87,7 +87,7 @@ def _accesos(u):
     rol = USERS[u]["rol"]
     cfg = ROLES.get(rol) or {}
     secs, apis = cfg.get("secciones"), cfg.get("apis")
-    permisos = {"comisiones", "eventos"} if rol == "admin" else set()
+    permisos = {"comisiones", "eventos", "etl"} if rol == "admin" else set()
     extra = USUARIO_EXTRA.get(u) or {}
     if secs is not None:
         secs = list(secs) + [x for x in extra.get("secciones", []) if x not in secs]
@@ -99,7 +99,7 @@ def _accesos(u):
 def _me():
     if not AUTH_ON:
         return {"auth": False, "user": None, "rol": "admin", "secciones": None, "apis": None,
-                "permisos": ["comisiones", "eventos"]}
+                "permisos": ["comisiones", "eventos", "etl"]}
     u = _usuario_actual()
     if not u:
         return {"auth": True, "user": None, "rol": None, "secciones": [], "apis": [], "permisos": []}
@@ -1419,6 +1419,62 @@ def api_refresh():
     _meta_ads_cache.clear()
     actualizar_cache()
     return jsonify({"ok": True, "updated_at": _cache["updated_at"]})
+
+
+# ── Correr el ETL (GitHub Actions) desde el dashboard ─────────────────────────
+# Necesita en Railway: GITHUB_ETL_TOKEN = token de GitHub con permiso
+# "Actions: Read and write" sobre el repo. Solo usuarios con permiso "etl" (admin).
+ETL_REPO = os.getenv("GITHUB_ETL_REPO", "drevillapadova/Padova_Multirol")
+ETL_WORKFLOW = "etl.yml"
+
+
+def _gh(metodo, ruta, **kw):
+    token = os.getenv("GITHUB_ETL_TOKEN", "")
+    if not token:
+        raise RuntimeError("Falta configurar GITHUB_ETL_TOKEN en Railway.")
+    return requests.request(metodo, f"https://api.github.com/repos/{ETL_REPO}{ruta}", timeout=20,
+                            headers={"Authorization": f"Bearer {token}",
+                                     "Accept": "application/vnd.github+json",
+                                     "X-GitHub-Api-Version": "2022-11-28"}, **kw)
+
+
+def _etl_ultima_corrida():
+    r = _gh("GET", f"/actions/workflows/{ETL_WORKFLOW}/runs?per_page=1")
+    r.raise_for_status()
+    runs = r.json().get("workflow_runs") or []
+    if not runs:
+        return None
+    x = runs[0]
+    return {"status": x.get("status"), "conclusion": x.get("conclusion"), "evento": x.get("event"),
+            "inicio": x.get("run_started_at") or x.get("created_at"), "fin": x.get("updated_at"),
+            "url": x.get("html_url"), "id": x.get("id")}
+
+
+@app.route("/api/etl/estado")
+def api_etl_estado():
+    if not _puede("etl"):
+        return jsonify({"error": "sin permiso"}), 403
+    try:
+        return jsonify({"ok": True, "corrida": _etl_ultima_corrida()})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/etl/correr", methods=["POST"])
+def api_etl_correr():
+    if not _puede("etl"):
+        return jsonify({"error": "sin permiso"}), 403
+    try:
+        ult = _etl_ultima_corrida()
+        if ult and ult["status"] in ("queued", "in_progress", "waiting", "pending", "requested"):
+            return jsonify({"error": "El ETL ya está corriendo. Espera a que termine.", "corrida": ult}), 409
+        r = _gh("POST", f"/actions/workflows/{ETL_WORKFLOW}/dispatches", json={"ref": "main"})
+        if r.status_code != 204:
+            return jsonify({"error": f"GitHub respondió {r.status_code}: {r.text[:200]}"}), 502
+        print(f"   [etl] corrida manual pedida por {_usuario_actual() or 'local'}")
+        return jsonify({"ok": True})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 
 def _extraer_texto(msg):

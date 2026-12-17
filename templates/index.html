@@ -150,6 +150,8 @@ html.dark .crz-et.Visitó{background:#0c4a6e;color:#7dd3fc}
 .sb-user-n{display:flex;align-items:center;gap:10px;padding:6px 10px}
 .sb-user-av{flex:none;width:28px;height:28px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;text-transform:uppercase}
 .sb-user-n .nav-lbl{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.sb-etl-lbl{display:inline-flex;flex-direction:column;line-height:1.2;min-width:0}
+.sb-etl-lbl small{font-size:10.5px;color:var(--ink-4);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-user-n b{font-size:12.5px;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-user-n small{font-size:11px;color:#9ca3af}
 html.dark .sb-user{border-color:#334155}
@@ -1842,6 +1844,7 @@ const _meApiOk = path => !window.ME || !window.ME.apis || window.ME.apis.include
   <div class="nav-item" onclick="nav('buyerpersona',this)" title="Buyer Persona"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span class="nav-lbl">Buyer Persona</span></div>
   <div class="nav-item" onclick="nav('crezco',this)" title="Crezco"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg><span class="nav-lbl">Crezco</span></div>
   <div class="nav-item" onclick="nav('stockproy',this)" title="Stock Proyecto"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="nav-lbl">Stock Proyecto</span></div>
+  <div class="nav-item" id="sb-etl" onclick="_etlCorrer()" title="Correr el ETL (Evolta → Sheet) en GitHub" style="display:none;margin-top:8px;border-top:1px solid var(--line);padding-top:12px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span class="nav-lbl sb-etl-lbl"><span>Correr ETL</span><small id="sb-etl-st"></small></span></div>
   <div class="sb-user" id="sb-user" style="display:none">
     <div class="sb-user-n"><span class="sb-user-av" id="sb-user-av">U</span><span class="nav-lbl"><b id="sb-user-name"></b><small id="sb-user-rol"></small></span></div>
     <a class="nav-item" href="/logout" title="Cerrar sesión"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="nav-lbl">Cerrar sesión</span></a>
@@ -12083,6 +12086,7 @@ function nav(id, el){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('panel-'+id)?.classList.add('active');
   el.classList.add('active');
+  try{ sessionStorage.setItem('navSec', id); }catch(e){}
   if(id==='pricing') renderPricing();
   if(id==='buyerpersona') renderBuyerPersona();
   if(id==='crezco') renderCrezco();
@@ -13847,6 +13851,46 @@ function _mkRenderMapaLista(filtrado, st, modoClic){
     || '<div class="mk-empty">Sin proyectos con estos filtros</div>';
 }
 
+// ─── CORRER ETL (GitHub Actions) ───────────────────────────────────────────
+let _etlTimer=null, _etlPedido=0; // _etlPedido = hora en que se pidió la corrida
+function _etlHace(iso){
+  if(!iso) return ''; const m=Math.max(0,Math.round((Date.now()-new Date(iso))/60000));
+  return m<1?'hace un momento':m<60?`hace ${m} min`:m<1440?`hace ${Math.floor(m/60)} h`:`hace ${Math.floor(m/1440)} d`;
+}
+async function _etlEstado(){
+  const st=document.getElementById('sb-etl-st'); if(!st) return;
+  try{
+    const j=await fetch('/api/etl/estado').then(r=>r.json());
+    if(j.error){ st.textContent='No configurado'; document.getElementById('sb-etl').title='Correr ETL · '+j.error; return; }
+    const c=j.corrida;
+    if(!c){ st.textContent=''; return; }
+    // Recién pedido y GitHub aún muestra la corrida anterior: esperar a que aparezca la nueva
+    if(_etlPedido && new Date(c.inicio) < _etlPedido-60000){
+      st.textContent='Iniciando…'; clearTimeout(_etlTimer); _etlTimer=setTimeout(_etlEstado, 8000); return;
+    }
+    const corriendo=c.status!=='completed';
+    if(corriendo){
+      st.textContent=`Corriendo… (${_etlHace(c.inicio).replace('hace ','')})`; st.style.color='var(--warn,#d97706)';
+      clearTimeout(_etlTimer); _etlTimer=setTimeout(_etlEstado, 30000); return;
+    }
+    const ok=c.conclusion==='success';
+    st.textContent=(ok?'✓ Último ':'✗ Falló ')+_etlHace(c.fin); st.style.color=ok?'var(--ink-4)':'var(--bad)';
+    st.title=c.url||'';
+    if(_etlPedido){ _etlPedido=0; if(ok){ loadAll(true); } alert(ok?'El ETL terminó. Se están cargando los datos nuevos.':'El ETL falló. Revisa la corrida en GitHub Actions.'); }
+  }catch(e){ st.textContent=''; }
+}
+async function _etlCorrer(){
+  if(!confirm('¿Correr el ETL ahora? Trae los datos de Evolta al Sheet; tarda varios minutos. Al terminar, el dashboard se actualiza solo.')) return;
+  const st=document.getElementById('sb-etl-st'); st.textContent='Iniciando…';
+  try{
+    const r=await fetch('/api/etl/correr',{method:'POST'}); const j=await r.json();
+    if(!r.ok){ alert(j.error||'No se pudo iniciar el ETL'); _etlEstado(); return; }
+    _etlPedido=Date.now();
+    // GitHub tarda unos segundos en registrar la corrida
+    setTimeout(_etlEstado, 8000);
+  }catch(e){ alert('Error al conectar con el servidor'); _etlEstado(); }
+}
+
 // ─── INIT ──────────────────────────────────────────────────────────────────
 (function _aplicarRol(){
   const me = window.ME || {};
@@ -13858,6 +13902,13 @@ function _mkRenderMapaLista(filtrado, st, modoClic){
     const first = document.querySelector('.sidebar .nav-item[onclick^="nav("]');
     if(first) nav(me.secciones[0], first);
   }
+  // F5: se queda en la sección donde estaba (se guarda por pestaña del navegador)
+  let _secPrev=null; try{ _secPrev=sessionStorage.getItem('navSec'); }catch(e){}
+  if(_secPrev && _meSecOk(_secPrev)){
+    const it=document.querySelector(`.sidebar .nav-item[onclick^="nav('${_secPrev}'"]`);
+    if(it) nav(_secPrev, it);
+  }
+  if((me.permisos||[]).includes('etl')){ document.getElementById('sb-etl').style.display='flex'; _etlEstado(); }
   if(me.auth && me.user){
     document.getElementById('sb-user').style.display='flex';
     document.getElementById('sb-user-name').textContent = me.user;
