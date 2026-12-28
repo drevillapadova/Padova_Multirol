@@ -323,7 +323,7 @@ COLS_STOCK = [
     'Proyecto','Etapa','Edificio','TipoInmueble','Modelo','NroInmuebleActual','NroPiso','Vista',
     'Estado','Moneda','PrecioVenta','PrecioLista','PrecioVentaSoles',
     'AreaTechada','AreaLibre','NroDormitorios','FechaSepDefinitiva','FechaProspecto','PrecioM2',
-    'NroDocumento','Nombres','Correo','Distrito','NivelInteres','ComoSeEntero','FormaContacto',
+    'NroDocumento','Nombres','Correo','TelefonoCelular','Celular','Distrito','NivelInteres','ComoSeEntero','FormaContacto',
     'Vendedor',
     'FechaDevolucion','MotivoDevolucion','TipoFinanciamiento',
 ]

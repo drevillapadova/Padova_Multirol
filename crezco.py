@@ -353,6 +353,29 @@ def armar(cache):
         if s["estado"] == "Cayó" and s["dni"]:
             otra = any(x is not s and x["dni"] == s["dni"] and x["estado"] in ("Vigente", "Venta") for x in separaciones)
             s["cambio"] = otra
+    # Celular: el del prospecto a veces es de relleno (ej. 955555555) porque se
+    # registra en el evento sin el número; cuando la persona avanza, Evolta guarda
+    # el real en el contacto. Se toma el de la etapa más avanzada:
+    # venta > separación (Stock) > visita > prospecto. Dentro de cada etapa, el más reciente.
+    cel_etapa = {}  # dni -> (prioridad, fecha, celular)
+
+    def _cel_mejor(dni, cel, prio, fecha):
+        if not dni or not cel:
+            return
+        act = cel_etapa.get(dni)
+        if act is None or (prio, fecha) > (act[0], act[1]):
+            cel_etapa[dni] = (prio, fecha, cel)
+
+    for r in cache.get("visitas") or []:
+        _cel_mejor(_dni(r.get("NroDocTitular")), _cel(r.get("TelefonoCelular") or r.get("Celular")), 1, _fecha(r.get("FechaVisita")))
+    for r in cache.get("stock") or []:
+        _cel_mejor(_dni(r.get("NroDocumento")), _cel(r.get("TelefonoCelular") or r.get("Celular") or r.get("Telefono")), 2, _fecha(r.get("FechaSepDefinitiva")))
+    for r in (cache.get("ventas") or []) + (cache.get("ventas_devueltas") or []):
+        _cel_mejor(_dni(r.get("NroDocumentoTitular")), _cel(r.get("TelefonoCelular")), 3, _fecha(r.get("FechaVenta")))
+    for dni, (_, _, cel) in cel_etapa.items():
+        if dni in personas:
+            personas[dni]["celular"] = cel
+
     for p in personas.values():
         if p["separo"] == "0000-00-00":
             p["separo"] = ""
