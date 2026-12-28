@@ -1,4 +1,5 @@
 import os, io, re, requests, math, time, json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from flask import Flask, jsonify, render_template, request, session, redirect
 import hmac, secrets
@@ -46,7 +47,7 @@ ROLES = {
         "secciones": ["funnelmkt"],
         "apis": {"/api/status", "/api/me", "/api/refresh", "/api/funnel", "/api/ventas", "/api/campanas",
                  "/api/prospectos", "/api/desistimientos", "/api/visitas", "/api/inversion", "/api/stock",
-                 "/api/meta_ads", "/api/generar_ppt_marketing", "/api/analizar_ia", "/api/chat_ia"},
+                 "/api/meta_ads", "/api/meta_anuncios", "/api/generar_ppt_marketing", "/api/analizar_ia", "/api/chat_ia"},
     },
     # Aliado comercial externo: solo su sección y solo los datos de su comunidad.
     "crezco": {"secciones": ["crezco"], "apis": {"/api/status", "/api/me", "/api/crezco"}},
@@ -166,8 +167,13 @@ def logout():
 def api_me():
     return jsonify(_me())
 
-META_ACCESS_TOKEN = os.getenv("META_ACCESS_TOKEN", "")
-META_ACCESS_TOKEN_MIRANO_BM = os.getenv("META_ACCESS_TOKEN_MIRANO_BM", "")
+def _limpiar_token(v):
+    """Un espacio, salto de línea o comilla pegado con el token hace que Meta
+    responda "Malformed access token": se quita todo lo que no sea letra o número."""
+    return re.sub(r"[^A-Za-z0-9]", "", v or "")
+
+META_ACCESS_TOKEN = _limpiar_token(os.getenv("META_ACCESS_TOKEN", ""))
+META_ACCESS_TOKEN_MIRANO_BM = _limpiar_token(os.getenv("META_ACCESS_TOKEN_MIRANO_BM", ""))
 META_API_VERSION = "v21.0"
 META_ADS_PROJECTS = [
     {"id": "322739664119423",  "label": "HELIO - SANTA BEATRIZ", "token": META_ACCESS_TOKEN},
@@ -177,6 +183,7 @@ META_ADS_PROJECTS = [
     {"id": "474169308224886",  "label": "LITORAL 900",            "token": META_ACCESS_TOKEN},
 ]
 _meta_ads_cache = {}
+_meta_ultimo_ok = {}  # (período, cuenta) -> última lectura buena
 META_ADS_CACHE_TTL = 300  # 5 min
 
 # Hoja de Meta de Cobranza (Proyecto/Mes/Unidades/Monto Soles/Monto Dólares) —
@@ -211,13 +218,42 @@ def _extract_meta_action(actions, types):
     return 0
 
 
+class MetaError(Exception):
+    """Error de Meta con un mensaje apto para mostrar (nunca lleva el token)."""
+
+
+# Fallas pasajeras de Meta (caída momentánea o límite de consultas): se reintenta
+META_ERR_PASAJERO = {1, 2, 4, 17, 32, 341, 613, 80000, 80004}
+
+
+def _meta_get(url, params):
+    """GET a Meta con hasta 3 intentos si la falla es pasajera."""
+    for intento in range(3):
+        try:
+            j = requests.get(url, params=params, timeout=40).json()
+        except (requests.RequestException, ValueError) as e:
+            # el texto de la excepción trae la URL con el token: no se propaga
+            err, pasajero = f"No se pudo conectar con Meta ({type(e).__name__}).", True
+        else:
+            if "error" not in j:
+                return j
+            e = j["error"]
+            pasajero = e.get("code") in META_ERR_PASAJERO or bool(e.get("is_transient"))
+            if e.get("code") == 190:
+                err = "Meta rechazó el token de esta cuenta: hay que volver a copiarlo completo en Railway."
+            elif e.get("code") in (4, 17, 32, 613, 80000, 80004):
+                err = "Meta limitó las consultas por un momento. Vuelve a intentar en unos minutos."
+            else:
+                err = re.sub(r"EAA[A-Za-z0-9]+", "***", e.get("message") or "Error de Meta")
+        if not pasajero or intento == 2:
+            raise MetaError(err)
+        time.sleep(1.5 * (intento + 1))
+
+
 def _meta_paginate(url, params):
     out = []
     while True:
-        resp = requests.get(url, params=params, timeout=20)
-        j = resp.json()
-        if "error" in j:
-            raise Exception(j["error"].get("message", "Error Meta API"))
+        j = _meta_get(url, params)
         out.extend(j.get("data", []))
         next_url = j.get("paging", {}).get("next")
         if not next_url:
@@ -1265,11 +1301,16 @@ def api_meta_ads():
     if cached and (time.time() - cached["ts"]) < META_ADS_CACHE_TTL:
         return jsonify(cached["data"])
     result = []
+    # las cuentas se leen a la vez (una por una tardaba ~30 s)
+    ex = ThreadPoolExecutor(max_workers=len(META_ADS_PROJECTS))
+    lecturas = {p["id"]: ex.submit(_fetch_meta_account, p["id"], desde, hasta, p["token"])
+                for p in META_ADS_PROJECTS if p["token"]}
+    ex.shutdown(wait=False)
     for proj in META_ADS_PROJECTS:
         try:
             if not proj["token"]:
-                raise Exception("Token no configurado para esta cuenta")
-            campaigns, ads, daily, adsets = _fetch_meta_account(proj["id"], desde, hasta, proj["token"])
+                raise MetaError("Falta el token de esta cuenta en Railway.")
+            campaigns, ads, daily, adsets = lecturas[proj["id"]].result()
             gasto       = sum(c["gasto"] for c in campaigns)
             leads       = sum(c["leads"] for c in campaigns)
             whatsapp    = sum(c["whatsapp"] for c in campaigns)
@@ -1341,10 +1382,136 @@ def api_meta_ads():
                 } for d in daily],
             })
         except Exception as e:
-            result.append({"label": proj["label"], "account_id": proj["id"], "error": str(e)})
+            if not isinstance(e, MetaError):
+                print(f"   [meta] {proj['label']}: {type(e).__name__}")
+            msg = str(e) if isinstance(e, MetaError) else "No se pudieron leer los datos de Meta."
+            # si ya se había leído bien este mismo período, se muestra eso en vez del error
+            previo = _meta_ultimo_ok.get((cache_key, proj["id"]))
+            result.append({**previo, "aviso": msg} if previo else
+                          {"label": proj["label"], "account_id": proj["id"], "error": msg})
+        else:
+            _meta_ultimo_ok[(cache_key, proj["id"])] = result[-1]
     payload = {"desde": desde, "hasta": hasta, "data": result}
-    _meta_ads_cache[cache_key] = {"data": payload, "ts": time.time()}
+    # con alguna cuenta en error no se guarda: la próxima visita vuelve a intentar
+    if not any(r.get("error") or r.get("aviso") for r in result):
+        _meta_ads_cache[cache_key] = {"data": payload, "ts": time.time()}
     return jsonify(payload)
+
+
+# ── Anuncios de Meta con imagen y segmentación ──────────────────────────────
+# El navegador los cruza con Evolta (utm_content = nombre del anuncio) para saber
+# qué anuncio trajo cada visita, separación y venta.
+_meta_anuncios_cache = {}
+META_ANUNCIOS_TTL = 1800  # 30 min (los enlaces de las imágenes de Meta vencen)
+
+
+def _segmentacion_txt(t):
+    """Resumen en una línea de la segmentación de un conjunto de anuncios."""
+    if not t:
+        return ""
+    out = []
+    if t.get("age_min") or t.get("age_max"):
+        out.append(f"{t.get('age_min', 18)} a {t.get('age_max', 65)} años")
+    geo = t.get("geo_locations") or {}
+    lugares = [f"{c.get('name')} {c.get('radius')} km" if c.get("radius") else str(c.get("name"))
+               for c in geo.get("cities") or []]
+    zonas = [str(z.get("name")) for k in ("subcities", "neighborhoods", "regions") for z in geo.get(k) or []]
+    if zonas:
+        lugares.append(", ".join(zonas[:3]) + (f" y {len(zonas) - 3} más" if len(zonas) > 3 else ""))
+    if geo.get("zips"):
+        lugares.append(f"{len(geo['zips'])} códigos postales")
+    if geo.get("custom_locations"):
+        lugares.append(f"{len(geo['custom_locations'])} zonas marcadas en el mapa")
+    if not lugares and geo.get("countries"):
+        lugares = ["Perú" if c == "PE" else c for c in geo["countries"]]
+    if lugares:
+        out.append(" + ".join(lugares))
+    if t.get("custom_audiences"):
+        # "Similar (3%) - lista.csv" -> personas parecidas a la lista de clientes
+        simil = [m.group(1) for a in t["custom_audiences"]
+                 if (m := re.search(r"(?:similar|lookalike)\D*(\d+\s?%)", str(a.get("name") or ""), re.I))]
+        out.append(f"personas parecidas a clientes (similar {', '.join(dict.fromkeys(simil))})" if simil else
+                   "público: " + ", ".join(str(a.get("name") or "") for a in t["custom_audiences"][:2]))
+    ints = [i.get("name") for f in t.get("flexible_spec") or [] for i in f.get("interests") or []]
+    if ints:
+        out.append("intereses: " + ", ".join(dict.fromkeys(str(i).split(" (")[0] for i in ints[:3])))
+    if (t.get("targeting_automation") or {}).get("advantage_audience"):
+        out.append("Meta puede ampliar el público")
+    return " · ".join(out)
+
+
+def _fetch_meta_anuncios(proj, desde, hasta):
+    base = f"https://graph.facebook.com/{META_API_VERSION}/act_{proj['id']}"
+    token = proj["token"]
+    # Quien separó este mes pudo dejar sus datos meses antes: se traen también los
+    # anuncios que salieron en los 6 meses previos.
+    ini = (datetime.strptime(desde, "%Y-%m-%d") - timedelta(days=180)).strftime("%Y-%m-%d")
+    ads = _meta_paginate(base + "/ads", {
+        "fields": "id,name,created_time,effective_status,campaign{name},adset{name,targeting},"
+                  "creative.thumbnail_width(480).thumbnail_height(480){thumbnail_url,object_type,title,body}",
+        "filtering": json.dumps([{"field": "ad.impressions", "operator": "GREATER_THAN", "value": 0}]),
+        "time_range": json.dumps({"since": ini, "until": hasta}), "limit": 50, "access_token": token,
+    })
+    gasto = {}
+    for row in _meta_paginate(base + "/insights", {
+        "level": "ad", "fields": "ad_id,spend,actions",
+        "time_range": json.dumps({"since": desde, "until": hasta}), "limit": 500, "access_token": token,
+    }):
+        spend, leads, whats = _meta_row_metrics(row)
+        gasto[row.get("ad_id")] = (spend, int(leads + whats))
+    out = []
+    for a in ads:
+        cr = a.get("creative") or {}
+        g, r = gasto.get(a.get("id"), (0, 0))
+        out.append({
+            "cuenta": proj["label"], "nombre": a.get("name", ""),
+            "campana": (a.get("campaign") or {}).get("name", ""),
+            "conjunto": (a.get("adset") or {}).get("name", ""),
+            "segmentacion": _segmentacion_txt((a.get("adset") or {}).get("targeting")),
+            "estado": META_ESTADO_ES.get(a.get("effective_status"), a.get("effective_status") or "—"),
+            "desde": (a.get("created_time") or "")[:10], "imagen": cr.get("thumbnail_url") or "",
+            "video": cr.get("object_type") == "VIDEO",
+            "texto": (cr.get("body") or cr.get("title") or "").strip()[:160],
+            "gasto": round(g, 2), "resultados": r,
+        })
+    return out
+
+
+@app.route("/api/meta_anuncios")
+def api_meta_anuncios():
+    hoy = datetime.now(LIMA)
+    desde = request.args.get("desde") or (hoy - timedelta(days=30)).strftime("%Y-%m-%d")
+    hasta = request.args.get("hasta") or hoy.strftime("%Y-%m-%d")
+    if not all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", f) for f in (desde, hasta)):
+        return jsonify({"error": "Fechas no válidas"}), 400
+    key = f"{desde}_{hasta}"
+    c = _meta_anuncios_cache.get(key)
+    if c and time.time() - c["ts"] < META_ANUNCIOS_TTL:
+        return jsonify(c["data"])
+    anuncios, errores = [], {}
+
+    def _leer(proj):
+        if not proj["token"]:
+            return [], "Falta el token de esta cuenta."
+        try:
+            return _fetch_meta_anuncios(proj, desde, hasta), None
+        except MetaError as e:
+            return [], str(e)
+        except Exception as e:
+            print(f"   [meta] anuncios {proj['label']}: {type(e).__name__}")
+            return [], "No se pudieron leer los anuncios de Meta."
+
+    with ThreadPoolExecutor(max_workers=len(META_ADS_PROJECTS)) as ex:  # las cuentas, a la vez
+        for proj, (ads, err) in zip(META_ADS_PROJECTS, ex.map(_leer, META_ADS_PROJECTS)):
+            anuncios += ads
+            if err:
+                errores[proj["label"]] = err
+    data = {"desde": desde, "hasta": hasta, "anuncios": anuncios, "errores": errores}
+    if not errores:
+        for k in [k for k, v in _meta_anuncios_cache.items() if time.time() - v["ts"] >= META_ANUNCIOS_TTL]:
+            _meta_anuncios_cache.pop(k, None)
+        _meta_anuncios_cache[key] = {"data": data, "ts": time.time()}
+    return jsonify(data)
 
 
 @app.route("/api/meta_cobranza")
@@ -1417,6 +1584,7 @@ def api_pricing_config():
 @app.route("/api/refresh", methods=["POST"])
 def api_refresh():
     _meta_ads_cache.clear()
+    _meta_anuncios_cache.clear()
     actualizar_cache()
     return jsonify({"ok": True, "updated_at": _cache["updated_at"]})
 

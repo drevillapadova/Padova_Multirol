@@ -294,13 +294,15 @@ GSHEETS_SPREADSHEET_ID = "1JIEEGPxJvCHvmGvVE6Zp9wBPUVXEF-iXy8FNaWr1PPI"
 for dir_path in [DOWNLOAD_DIR, DOWNLOAD_DIR_VENTAS, DOWNLOAD_DIR_PROSPECTOS, DOWNLOAD_DIR_VISITAS, DOWNLOAD_DIR_INGRESO_DEPOSITO, DOWNLOAD_DIR_FLUJO_CAJA, DOWNLOAD_DIR_ESCRITURA]:
     os.makedirs(dir_path, exist_ok=True)
 
-AÑOS_VENTAS            = [2023, 2024, 2025, 2026]
-AÑOS_PROSP_VISITAS     = [2026]
+# Los años llegan solos hasta el año en curso: en enero empieza a bajar el nuevo sin tocar nada.
+AÑO_ACTUAL             = datetime.now().year
+AÑOS_VENTAS            = list(range(2023, AÑO_ACTUAL + 1))
+AÑOS_PROSP_VISITAS     = list(range(2026, AÑO_ACTUAL + 1))
 AÑO_INICIO_FLUJO_CAJA  = 2025
 MES_INICIO_FLUJO_CAJA  = "Enero"
 AÑO_FIN_FLUJO_CAJA     = 2027
 MES_FIN_FLUJO_CAJA     = "Diciembre"
-AÑOS_ESCRITURA         = [2023, 2024, 2025, 2026]  # el reporte también tiene tope de 1 año por descarga (desde 2023, igual que Ventas)
+AÑOS_ESCRITURA         = list(range(2023, AÑO_ACTUAL + 1))  # el reporte también tiene tope de 1 año por descarga (desde 2023, igual que Ventas)
 
 # ── Columnas a conservar por pestaña (reduce celdas en Sheets) ──
 COLS_VENTAS = [
@@ -336,7 +338,7 @@ COLS_PROSPECTOS = [
     'Responsable','Responsable_Anterior','Motivo_Cerrado_Actual',
     'TiempoRespuesta_min','LeadUnicoxMesProyecto',
     'FechaCitado','Descrip_UltimaAccion','EstadoSentinel',
-    'utm_campaign','utm_medium',
+    'utm_campaign','utm_medium','utm_content',
 ]
 
 COLS_VISITAS = [
