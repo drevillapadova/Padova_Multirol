@@ -20,7 +20,7 @@ LIMA = pytz.timezone("America/Lima")
 # ACCESO POR USUARIO Y ROL
 # Usuarios en la variable de entorno DASH_USERS (nunca en el código):
 #   DASH_USERS = "usuario:clave:rol;usuario2:clave2:rol2"
-# Roles: admin (ve todo) · finanzas (solo Adm. de Ventas) · marketing (Marketing y Comercial)
+# Roles: admin (ve todo) · finanzas (solo Adm. de Ventas) · marketing (Marketing, Comercial y Crezco)
 # · crezco (solo su sección). USUARIO_EXTRA suma accesos a un usuario puntual.
 # SECRET_KEY firma la cookie de sesión: si no se define, las sesiones se
 # pierden cada vez que el servidor se reinicia.
@@ -44,10 +44,11 @@ ROLES = {
                  "/api/meta_cobranza", "/api/escritura_publica", "/api/refresh", "/api/me"},
     },
     "marketing": {
-        "secciones": ["funnelmkt", "director"],   # director = Comercial
+        "secciones": ["funnelmkt", "director", "crezco"],   # director = Comercial
         "apis": {"/api/status", "/api/me", "/api/refresh", "/api/funnel", "/api/ventas", "/api/campanas",
                  "/api/prospectos", "/api/desistimientos", "/api/visitas", "/api/inversion", "/api/stock",
-                 "/api/meta_ads", "/api/meta_anuncios", "/api/generar_ppt_marketing", "/api/analizar_ia", "/api/chat_ia"},
+                 "/api/meta_ads", "/api/meta_anuncios", "/api/generar_ppt_marketing", "/api/analizar_ia", "/api/chat_ia",
+                 "/api/crezco"},
     },
     # Aliado comercial externo: solo su sección y solo los datos de su comunidad.
     "crezco": {"secciones": ["crezco"], "apis": {"/api/status", "/api/me", "/api/crezco"}},
