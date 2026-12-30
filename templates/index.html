@@ -2206,6 +2206,14 @@ const _meApiOk = path => !window.ME || !window.ME.apis || window.ME.apis.include
         <div class="msel-item" onclick="_mkCompetencia('dorue')">Domingo Orue 915</div>
       </div>
     </div>
+    <div style="position:relative">
+      <button type="button" class="mk-btn pri msel-btn" style="min-height:32px" onclick="mselToggle('inf')" title="Descarga un PDF con el estudio de mercado de Helio y Orué frente a su competencia, según el período elegido">↓ <span id="mk-inf-lbl">Informe PDF</span> <span style="font-size:10px;opacity:.8">▾</span></button>
+      <div class="msel-panel" id="msel-inf-panel" style="display:none;min-width:210px;left:auto;right:0">
+        <div class="msel-item" onclick="mkInformePDF(['helio','dorue'])">Helio y Orué</div>
+        <div class="msel-item" onclick="mkInformePDF(['helio'])">Solo Helio</div>
+        <div class="msel-item" onclick="mkInformePDF(['dorue'])">Solo Orué</div>
+      </div>
+    </div>
     <div class="mercado-chips" id="mk-chips" style="flex-basis:100%;margin:0"></div>
   </div>
   <div class="tab-bar" id="mercado-tab-bar">
@@ -13364,6 +13372,243 @@ function _mkFiltrarInmob(i){ const s=_mselGet('inmobiliaria'); mselSetValues('in
 function _mkFiltrarDistrito(d){
   const s = _mselGet('distrito');
   mselSetValues('distrito', [d], !s.has(d));
+}
+
+// ══ INFORME PDF DEL ESTUDIO DE MERCADO (Helio y Orué) ══
+// Usa las competencias predeterminadas (MK_COMPETENCIAS) y el período elegido arriba;
+// los demás filtros de la pantalla no lo afectan. Mismos cálculos que las pestañas.
+const _mkPct = (a,b) => b ? (a-b)/b : null;
+function _mkInfCalc(id){
+  const c = MK_COMPETENCIAS[id], data = D.mercado||[];
+  const porK = new Map(data.map(r=>[_mkNormK(_mkK(r)), r]));
+  const faltan = [], fichas = [];
+  c.proyectos.forEach(k=>{ const r=porK.get(_mkNormK(k)); if(r) fichas.push(r); else faltan.push(_mkNom(k)); });
+  const propio = fichas.find(_mkEsPadova); if(!propio) return null;
+  const kp = _mkK(propio);
+  const meses = _mkMeses(_mkPeriodo), nM = meses.length||1, enPer = new Set(meses);
+  let prev = null;
+  if(_mkPeriodo && meses.length){
+    const [y,m] = meses[0].split('-').map(Number);
+    prev = new Set(_mkMesesHasta(_mkYm(new Date(y, m-2, 1)), nM));
+    if(!_mkMesesData().some(ym=>prev.has(ym))) prev = null;
+  }
+  const ym = v=>(v.fecha_venta||'').slice(0,7), esPer = v=>enPer.has(ym(v)), esPrev = v=>prev&&prev.has(ym(v));
+  const mv = D.mercadoVentas||[], keys = new Set(fichas.map(_mkK));
+  const delGrupoTodo = mv.filter(v=>keys.has(_mkK(v)));
+  // Solo las tipologías que tiene nuestro proyecto (según Stock): no se compara con 3D si no vendemos 3D
+  const pInt = (Object.entries(MK_PROPIOS).find(([k])=>_mkNormK(k)===_mkNormK(kp))||[])[1];
+  const deStock = (D.stock||[]).filter(s=>normStr(s.TipoInmueble).includes('depa') && String(s.Proyecto||'').trim().toUpperCase()===pInt && +s.NroDormitorios>0);
+  const misTipos = new Set((deStock.length ? deStock.map(s=>_dormLabel(+s.NroDormitorios)) : delGrupoTodo.filter(v=>_mkK(v)===kp).map(v=>_dormLabel(v.dormitorios))));
+  const delGrupo = delGrupoTodo.filter(v=>misTipos.has(_dormLabel(v.dormitorios)));
+  const filas = fichas.map(r=>{
+    const k=_mkK(r), mias=delGrupo.filter(v=>_mkK(v)===k), ventas=mias.filter(esPer), ag=_mkAgg(ventas), mes=ag.n/nM;
+    const stock=Math.max(0,(+r.unidades_totales||0)-(+r.unidades_vendidas||0));
+    const mesTodo=delGrupoTodo.filter(v=>_mkK(v)===k&&esPer(v)).length/nM; // el stock es del edificio completo: se divide entre todas sus ventas
+    return {k, r, nuestro:k===kp, ventas, ag, mes, stock, mStock:mesTodo?stock/mesTodo:null, avance:+r.unidades_totales?(+r.unidades_vendidas||0)/r.unidades_totales:0,
+      ...(()=>{ // si recién empezó a vender en los meses "de antes", no hay comparación pareja
+        const ini=delGrupoTodo.filter(v=>_mkK(v)===k).map(ym).filter(Boolean).sort()[0]||null, nuevo=!!(prev&&ini&&ini>[...prev][0]);
+        return {ini, nuevo, mesPrev:prev&&ini&&!nuevo?mias.filter(esPrev).length/nM:null};
+      })()};
+  }).sort((a,b)=>b.ag.n-a.ag.n || a.stock-b.stock);
+  filas.forEach((x,i)=>{ x.puesto=i+1; });
+  const yo = filas.find(x=>x.nuestro), comp = filas.filter(x=>!x.nuestro);
+  const vComp = comp.flatMap(x=>x.ventas), agC = _mkAgg(vComp), nC = comp.length||1;
+  const mesC = agC.n/nM/nC;
+  // tendencia de la competencia: solo proyectos que ya vendían en los meses anteriores
+  const cT = comp.filter(x=>x.mesPrev!=null), sT = f=>cT.reduce((s,x)=>s+f(x),0), mesCVar = sT(x=>x.mesPrev) ? _mkPct(sT(x=>x.mes), sT(x=>x.mesPrev)) : null;
+  // Por tipología: nosotros vs la competencia
+  const dorms = [...new Set([...yo.ventas,...vComp].map(v=>_dormLabel(v.dormitorios)))].sort((a,b)=>_dormOrden(a)-_dormOrden(b));
+  const tipos = dorms.map(d=>({d, yo:_mkAgg(yo.ventas.filter(v=>_dormLabel(v.dormitorios)===d)), c:_mkAgg(vComp.filter(v=>_dormLabel(v.dormitorios)===d))}));
+  return {id, nombre:c.nombre, propio, faltan, meses, nM, filas, yo, comp, agC, mesC, mesCVar, hayPrev:!!prev, tipos, vComp, misTipos:[...misTipos].sort((a,b)=>_dormOrden(a)-_dormOrden(b))};
+}
+// Frases del informe: salen de los números, sin opinión
+function _mkInfHallazgos(I){
+  const out = [], {yo, comp, agC, mesC} = I, pc = x=>Math.abs(x*100).toFixed(0)+'%', masMenos = x=>Math.abs(x)<0.01?'igual que':x>0?pc(x)+' más que':pc(x)+' menos que';
+  const lider = I.filas[0];
+  const u = n=>_mkVel(n), dl = d=>d==='Estudio'?'estudios':d==='1D'?'1 dormitorio':d.replace('D',' dormitorios');
+  if(yo.ag.n){
+    const mas = yo.nuestro && lider===yo ? 'es el que más vende del grupo; le sigue '+_mkLbl(I.filas[1].k)+' con '+u(I.filas[1].mes) : 'el que más vende es '+_mkLbl(lider.k)+' con '+u(lider.mes);
+    out.push(`Ritmo: vende ${u(yo.mes)} departamentos por mes (puesto ${yo.puesto} de ${I.filas.length}); ${mas}. Cada proyecto de la competencia vende en promedio ${u(mesC)}.`);
+  } else out.push('Ritmo: no registra ventas en el período.');
+  if(I.mesCVar!=null && (yo.mesPrev || yo.nuevo)){
+    const a=yo.nuevo?0:_mkPct(yo.mes,yo.mesPrev), b=I.mesCVar, t=x=>Math.abs(x)<0.01?'se mantuvo':x>0?'subió '+pc(x):'bajó '+pc(x);
+    out.push(yo.nuevo ? `Tendencia: empezó a vender en ${_mkMesLbl(yo.ini)}, por eso no se compara con los ${I.nM} meses anteriores. La competencia que ya vendía ${t(b)}.`
+      : `Tendencia: frente a los ${I.nM} meses anteriores, nuestro ritmo ${t(a)} (de ${u(yo.mesPrev)} a ${u(yo.mes)} por mes) y el de la competencia ${t(b)}.`);
+  }
+  if(yo.ag.n && agC.n){
+    const pm = I.filas.filter(x=>x.ag.n).sort((a,b)=>b.ag.pm2-a.ag.pm2), pos = pm.indexOf(yo)+1;
+    out.push(`Precio por m²: ${_mkSol(yo.ag.pm2)}, ${masMenos(_mkPct(yo.ag.pm2,agC.pm2))} la competencia (${_mkSol(agC.pm2)}). Es el ${pos}° más caro de ${pm.length}.`);
+    out.push(`Ticket: ${_mkSol(yo.ag.ticket)}, ${masMenos(_mkPct(yo.ag.ticket,agC.ticket))} la competencia (${_mkSol(agC.ticket)}), con un área promedio de ${yo.ag.area.toFixed(0)} m² frente a ${agC.area.toFixed(0)} m².`);
+  }
+  // Mismo tipo de departamento: comparación justa (mínimo 5 ventas de cada lado)
+  I.tipos.filter(t=>t.yo.n>=5&&t.c.n>=5).sort((a,b)=>b.yo.n-a.yo.n).slice(0,2).forEach(t=>{
+    out.push(`En ${dl(t.d)}: nuestro ticket es ${_mkSol(t.yo.ticket)} y el m² ${_mkSol(t.yo.pm2)}; la competencia, ${_mkSol(t.c.ticket)} y ${_mkSol(t.c.pm2)} por m².`);
+  });
+  const mx = f=>I.tipos.slice().sort((a,b)=>f(b)-f(a))[0], ty=mx(t=>t.yo.n), tc=mx(t=>t.c.n);
+  if(yo.ag.n && agC.n) out.push(`Tipología: lo que más vendemos es ${dl(ty.d)} (${(ty.yo.n/yo.ag.n*100).toFixed(0)}% de nuestras ventas); en la competencia ${ty===tc?'también':'es '+dl(tc.d)} (${(tc.c.n/agC.n*100).toFixed(0)}%).`);
+  if(yo.mStock!=null) out.push(`Stock: quedan ${fN(yo.stock)} departamentos por vender, unos ${fN(Math.round(yo.mStock))} meses al ritmo actual.`);
+  return out;
+}
+function _mkInfGrafico(I){
+  const cv = document.createElement('canvas'); cv.width=1000; cv.height=460;
+  const cnt = (arr,ym)=>arr.filter(v=>(v.fecha_venta||'').slice(0,7)===ym).length;
+  const ms = I.meses.slice(-12), F={family:'Helvetica, Arial, sans-serif'};
+  const ch = new Chart(cv, {type:'bar', plugins:[ChartDataLabels,{id:'fondo',beforeDraw:c=>{ c.ctx.save(); c.ctx.fillStyle='#fff'; c.ctx.fillRect(0,0,c.width,c.height); c.ctx.restore(); }}],
+    data:{labels:ms.map(_mkMesLbl), datasets:[
+      {label:I.nombre, data:ms.map(m=>cnt(I.yo.ventas,m)), backgroundColor:'#f4a228', borderRadius:5},
+      {label:'Promedio por proyecto de la competencia', data:ms.map(m=>+(cnt(I.vComp,m)/(I.comp.length||1)).toFixed(1)), backgroundColor:'#3b82f6', borderRadius:5}]},
+    options:{responsive:false, animation:false, devicePixelRatio:2, layout:{padding:{top:4}},
+      plugins:{legend:{position:'top', align:'start', labels:{color:'#0f172a', boxWidth:16, font:{...F,size:18}}}, tooltip:{enabled:false},
+        datalabels:{display:true, anchor:'end', align:'top', offset:0, color:'#0f172a', font:{...F,size:17,weight:'bold'}, formatter:v=>String(v)}},
+      scales:{x:{grid:{display:false}, ticks:{color:'#64748b', font:{...F,size:17}}}, y:{beginAtZero:true, grace:'14%', grid:{color:'#e2e8f0'}, ticks:{color:'#64748b', precision:0, maxTicksLimit:6, font:{...F,size:15}}}}}});
+  const url = cv.toDataURL('image/jpeg', .92); ch.destroy(); return url;
+}
+// Mapa fijo (OpenStreetMap) con el puesto de cada proyecto. Si no hay internet, null.
+async function _mkInfMapa(I){
+  try{
+    const W=1000, H=560, TS=256, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+    const pts = I.filas.map(x=>({x, p:[+x.r.lat,+x.r.lng]})).filter(o=>o.p&&isFinite(o.p[0])&&isFinite(o.p[1])&&o.p[0]);
+    if(!pts.length) return null;
+    const px=(ll,z)=>{ const n=TS*Math.pow(2,z), s=Math.sin(ll[0]*Math.PI/180); return [(ll[1]+180)/360*n, (.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]; };
+    let z=17, xs, ys;
+    for(;z>11;z--){ const q=pts.map(o=>px(o.p,z)); xs=q.map(a=>a[0]); ys=q.map(a=>a[1]); if(Math.max(...xs)-Math.min(...xs)<W-140 && Math.max(...ys)-Math.min(...ys)<H-130) break; }
+    const x0=Math.round((Math.max(...xs)+Math.min(...xs))/2-W/2), y0=Math.round((Math.max(...ys)+Math.min(...ys))/2-H/2);
+    g.fillStyle='#eef2f7'; g.fillRect(0,0,W,H);
+    const tareas=[]; let ok=0;
+    for(let tx=Math.floor(x0/TS); tx*TS<x0+W; tx++) for(let ty=Math.floor(y0/TS); ty*TS<y0+H; ty++)
+      tareas.push(new Promise(res=>{ const im=new Image(); im.crossOrigin='anonymous'; const t=setTimeout(()=>res(),8000);
+        im.onload=()=>{ clearTimeout(t); g.drawImage(im,tx*TS-x0,ty*TS-y0); ok++; res(); }; im.onerror=()=>{ clearTimeout(t); res(); };
+        im.src=`https://${'abc'[(tx+ty)%3]}.tile.openstreetmap.org/${z}/${tx}/${ty}.png`; }));
+    await Promise.all(tareas);
+    if(ok<tareas.length) return null;
+    g.fillStyle='rgba(255,255,255,.28)'; g.fillRect(0,0,W,H);
+    pts.forEach(o=>{ const [a,b]=px(o.p,z); o.rx=o.X=a-x0; o.ry=o.Y=b-y0; });
+    for(let it=0;it<80;it++) pts.forEach((o,i)=>pts.slice(i+1).forEach(q=>{ let dx=q.X-o.X, dy=q.Y-o.Y, d=Math.hypot(dx,dy); if(d>=52) return; if(!d){ dx=1; dy=0; d=1; }
+      const e=(52-d)/2/d; o.X-=dx*e; o.Y-=dy*e; q.X+=dx*e; q.Y+=dy*e; }));
+    pts.forEach(o=>{ if(Math.hypot(o.X-o.rx,o.Y-o.ry)<4) return; g.beginPath(); g.moveTo(o.rx,o.ry); g.lineTo(o.X,o.Y); g.lineWidth=3; g.strokeStyle='#0f172a'; g.stroke(); g.beginPath(); g.arc(o.rx,o.ry,5,0,7); g.fillStyle='#0f172a'; g.fill(); });
+    pts.sort((a,b)=>a.x.nuestro-b.x.nuestro).forEach(o=>{ const X=o.X, Y=o.Y, R=o.x.nuestro?25:20;
+      g.beginPath(); g.arc(X,Y,R,0,7); g.fillStyle=o.x.nuestro?'#f4a228':'#2563eb'; g.fill(); g.lineWidth=4; g.strokeStyle='#fff'; g.stroke();
+      g.fillStyle='#fff'; g.font='bold '+(o.x.nuestro?26:21)+'px Helvetica, Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(o.x.puesto,X,Y+1); });
+    g.font='15px Helvetica, Arial'; g.textAlign='right'; g.textBaseline='bottom'; g.fillStyle='rgba(255,255,255,.85)'; g.fillRect(W-210,H-24,210,24); g.fillStyle='#334155'; g.fillText('© OpenStreetMap contributors',W-6,H-5);
+    return cv.toDataURL('image/jpeg', .9);
+  }catch(e){ console.warn('Mapa del informe:', e); return null; }
+}
+let _mkInfOcupado = false;
+async function mkInformePDF(ids, soloDoc){
+  document.querySelectorAll('.msel-panel').forEach(p=>p.style.display='none'); _mselOpenKey = null;
+  if(_mkInfOcupado) return;
+  const J = window.jspdf && window.jspdf.jsPDF;
+  if(!J || typeof J.API.autoTable!=='function'){ alert('No se pudo cargar el generador de PDF (revisa tu conexión a internet e inténtalo de nuevo).'); return; }
+  if(!(D.mercado||[]).length || !(D.mercadoVentas||[]).length || !(D.ventas||[]).length || !(D.stock||[]).length){ alert('Los datos aún están cargando. Inténtalo en unos segundos.'); return; }
+  _mkAplicarReal();
+  const btn = document.getElementById('mk-inf-lbl'); _mkInfOcupado = true; if(btn) btn.textContent = 'Generando...';
+  try{
+    const Is = ids.map(_mkInfCalc).filter(Boolean);
+    if(!Is.length){ alert('No se encontraron los proyectos en el estudio de mercado.'); return; }
+    const mapas = await Promise.all(Is.map(_mkInfMapa));
+    const doc = new J({unit:'mm', format:'a4', orientation:'landscape'});
+    const W=297, H=210, M=12, CW=W-2*M;
+    const BRAND=[59,130,246], INK=[15,23,42], INK3=[100,116,139], SOFT=[245,248,255], LINEA=[226,232,240], NUES=[255,243,219], VERDE=[21,128,61], ROJO=[220,38,38];
+    const T = v => String(v==null?'':v).replace(/[–—−]/g,'-').replace(/≈/g,'~').replace(/\b(Ii|Iii|Iv|Vi)\b/g,m=>m.toUpperCase()).replace(/&([a-z])/g,(m,a)=>'&'+a.toUpperCase()).replace(/[^\x00-\xFF]/g,'');
+    const sg = x => x==null?'-':Math.abs(x)<.005?'igual':(x>0?'+':'-')+Math.abs(x*100).toFixed(0)+'%';
+    const ent = iso => { if(!iso) return '-'; const [y,m]=iso.split('-'); return MK_MM[+m]+' '+y; };
+    const ahora = new Date(), f2=n=>String(n).padStart(2,'0'), generado = f2(ahora.getDate())+'/'+f2(ahora.getMonth()+1)+'/'+ahora.getFullYear();
+    const est = {theme:'grid', margin:{left:M,right:M,bottom:14}, rowPageBreak:'avoid',
+      styles:{font:'helvetica',fontSize:8.2,cellPadding:1.7,textColor:INK,lineColor:LINEA,lineWidth:.2,valign:'middle',halign:'center'},
+      headStyles:{fillColor:BRAND,textColor:255,fontStyle:'bold',halign:'center'}};
+    const tabla = o => { doc.autoTable(Object.assign({}, est, o, {styles:Object.assign({}, est.styles, o.styles||{})})); return doc.lastAutoTable.finalY; };
+    const titulo = (t,sub,x,y)=>{ doc.setFont('helvetica','bold'); doc.setFontSize(12.5); doc.setTextColor(...INK); doc.text(T(t),x,y);
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...INK3); doc.text(T(sub),x,y+4.6); };
+    const pinta = esNuestro => h => { if(h.section==='body' && esNuestro(h.row.index)){ h.cell.styles.fillColor=NUES; h.cell.styles.fontStyle='bold'; } };
+
+    Is.forEach((I,ix)=>{
+      if(ix) doc.addPage();
+      const {yo, agC} = I, per = I.meses.length?_mkMesLbl(I.meses[0])+' - '+_mkMesLbl(I.meses[I.meses.length-1])+' ('+I.nM+' meses)':'';
+      const pagina = ()=>{ doc.addPage(); doc.setFillColor(...BRAND); doc.rect(0,0,W,9,'F'); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9);
+        doc.text(T(I.nombre),M,6); doc.setFont('helvetica','normal'); doc.text(T(per),W-M,6,{align:'right'}); };
+      // ── Página 1: resumen ──
+      doc.setFillColor(...BRAND); doc.rect(0,0,W,24,'F'); doc.setTextColor(255,255,255);
+      doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.text(T('Estudio de mercado: '+I.nombre), M, 11.5);
+      doc.setFont('helvetica','normal'); doc.setFontSize(10);
+      doc.text(T(_mkT(I.propio.distrito)+' · frente a '+I.comp.length+' proyectos de la competencia · solo '+I.misTipos.join(' y ')+' · ventas de '+per), M, 18.5);
+      doc.text(T('Generado '+generado), W-M, 18.5, {align:'right'});
+      const kp = [
+        ['Ventas por mes', _mkVel(yo.mes), 'puesto '+yo.puesto+' de '+I.filas.length+' · competencia '+_mkVel(I.mesC)],
+        ['Precio por m²', _mkSol(yo.ag.pm2), yo.ag.n&&agC.n?sg(_mkPct(yo.ag.pm2,agC.pm2))+' vs. competencia':''],
+        ['Ticket promedio', _mkSol(yo.ag.ticket), yo.ag.n&&agC.n?sg(_mkPct(yo.ag.ticket,agC.ticket))+' vs. competencia · '+yo.ag.area.toFixed(0)+' m²':''],
+        ['Avance de venta', (yo.avance*100).toFixed(0)+'%', fN(yo.r.unidades_vendidas)+' de '+fN(yo.r.unidades_totales)+' departamentos'],
+        ['Stock por vender', fN(yo.stock), yo.mStock!=null?'~ '+fN(Math.round(yo.mStock))+' meses al ritmo actual':'sin ventas en el período'],
+      ], kw=(CW-4*4)/5;
+      kp.forEach(([l,v,s],i)=>{ const x=M+i*(kw+4); doc.setFillColor(...SOFT); doc.setDrawColor(...LINEA); doc.roundedRect(x,29,kw,21,2,2,'FD');
+        doc.setFont('helvetica','normal'); doc.setFontSize(7.8); doc.setTextColor(...INK3); doc.text(T(l.toUpperCase()),x+3.5,34.5); doc.text(T(s),x+3.5,47);
+        doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(...BRAND); doc.text(T(v),x+3.5,42); });
+      const hs = _mkInfHallazgos(I); doc.setFont('helvetica','normal'); doc.setFontSize(9);
+      const lin = hs.map(t=>doc.splitTextToSize(T(t),CW-12)), alto = lin.reduce((a,l)=>a+l.length*4.1+.9,0)+9;
+      doc.setFillColor(239,246,255); doc.setDrawColor(191,219,254); doc.roundedRect(M,54,CW,alto,2,2,'FD');
+      doc.setFont('helvetica','bold'); doc.setTextColor(...BRAND); doc.text('LO MÁS IMPORTANTE',M+4,59.5); doc.setFont('helvetica','normal'); doc.setTextColor(...INK);
+      let y=64.5; lin.forEach(l=>{ doc.text('•',M+4,y); doc.text(l,M+8,y); y+=l.length*4.1+.9; });
+      y = 54+alto+8;
+      titulo('Quién vende más','Ventas de '+I.misTipos.join(' y ')+' en el período. Avance, stock y meses de stock son del edificio completo.',M,y);
+      tabla({startY:y+7, styles:{fontSize:8,cellPadding:1.35},
+        head:[['N°','Proyecto','Inmobiliaria','Etapa','Entrega','Ventas','Por mes','vs. antes','Precio / m²','Ticket','Área prom.','Avance','Stock','Meses de stock']],
+        body:I.filas.map(x=>[x.puesto,T(_mkLbl(x.k)),T(_mkT(x.r.inmobiliaria)),T(_mkEtapaCorta(x.r.fase_proyecto)),ent(x.r.fecha_entrega),fN(x.ag.n),_mkVel(x.mes),x.nuevo?'nuevo':x.mesPrev?sg(_mkPct(x.mes,x.mesPrev)):'-',T(_mkSol(x.ag.pm2)),T(_mkSol(x.ag.ticket)),x.ag.n?x.ag.area.toFixed(0)+' m²':'-',(x.avance*100).toFixed(0)+'%',fN(x.stock),x.mStock==null?'-':fN(Math.round(x.mStock))]),
+        columnStyles:{1:{halign:'left',fontStyle:'bold',cellWidth:44},2:{halign:'left',cellWidth:38}},
+        didParseCell:h=>{ pinta(i=>I.filas[i].nuestro)(h); if(h.section==='body'&&h.column.index===7){ const s=String(h.cell.raw); if(/^[+-]\d/.test(s)) h.cell.styles.textColor=s[0]==='+'?VERDE:ROJO; } }});
+
+      // ── Página 2: evolución, mapa y tipologías ──
+      pagina(); const mitad=(CW-8)/2, x2=M+mitad+8, mapa=mapas[ix];
+      titulo('Ventas por mes','Departamentos vendidos'+(I.meses.length>12?' · últimos 12 meses':''),M,17);
+      const gw = mapa?mitad:CW*0.75; doc.addImage(_mkInfGrafico(I),'JPEG',M,24,gw,gw*.46);
+      if(mapa){ titulo('Dónde están','El número es el puesto en ventas · naranja = nosotros',x2,17); doc.addImage(mapa,'JPEG',x2,24,mitad,mitad*.56); }
+      y = 24+Math.max(gw*.46, mapa?mitad*.56:0)+11;
+      titulo('Qué se vende: nosotros y la competencia','Por tipología. Competencia = las ventas de esas tipologías en los '+I.comp.length+' proyectos.',M,y);
+      const nT=(a,b)=>a.n&&b.n?sg(_mkPct(a.pm2,b.pm2)):'-', val=(a,f)=>a.n?T(f(a)):'-', pn=(a,t)=>a.n?fN(a.n)+' ('+(a.n/t*100).toFixed(0)+'%)':'-';
+      tabla({startY:y+7,
+        head:[[{content:'Tipología',rowSpan:2},{content:T(I.nombre),colSpan:4,styles:{fillColor:[202,122,10]}},{content:'Competencia',colSpan:4},{content:'Nuestro m² vs. competencia',rowSpan:2}],
+              ...[['Ventas','Área','Precio / m²','Ticket'].map(t=>({content:t,styles:{fillColor:[202,122,10]}})).concat(['Ventas','Área','Precio / m²','Ticket'])]],
+        body:I.tipos.map(t=>[t.d,pn(t.yo,yo.ag.n),val(t.yo,a=>a.area.toFixed(0)+' m²'),val(t.yo,a=>_mkSol(a.pm2)),val(t.yo,a=>_mkSol(a.ticket)),pn(t.c,agC.n),val(t.c,a=>a.area.toFixed(0)+' m²'),val(t.c,a=>_mkSol(a.pm2)),val(t.c,a=>_mkSol(a.ticket)),nT(t.yo,t.c)]),
+        columnStyles:{0:{fontStyle:'bold'},9:{fontStyle:'bold'}}});
+
+      // ── Página 3: comparador de precios por tamaño ──
+      pagina(); titulo('Comparador de precios por tamaño','Por rango de área: ventas del período, precio promedio y precio por m². Un guion = sin ventas de ese tamaño en el período.',M,17);
+      const cols=[yo,...I.comp], fila=(l,f)=>[l,...cols.map(f)];
+      const bk=PRECIOS_BUCKETS.map(([lo,hi])=>({l:hi===Infinity?lo+' m² a más':lo+' a '+hi+' m²',c:cols.map(x=>_mkAgg(x.ventas.filter(v=>v.area_total>=lo&&v.area_total<hi)))})).filter(b=>b.c.some(a=>a.n));
+      const chico=cols.map(x=>_mkAgg(x.ventas.filter(v=>v.area_total<30)));
+      if(chico.some(a=>a.n)) bk.unshift({l:'Menos de 30 m²',c:chico});
+      tabla({startY:24, styles:{fontSize:7.8,cellPadding:1.5},
+        head:[['',...cols.map(x=>T(_mkLbl(x.k)))]],
+        body:[fila('Inmobiliaria',x=>T(_mkT(x.r.inmobiliaria))),fila('Etapa',x=>T(_mkEtapaCorta(x.r.fase_proyecto))),fila('Entrega',x=>ent(x.r.fecha_entrega)),fila('Pisos',x=>x.r.cantidad_pisos||'-'),fila('Departamentos',x=>fN(x.r.unidades_totales)),
+          ...bk.map(b=>[b.l,...b.c.map(a=>a.n?fN(a.n)+(a.n===1?' venta':' ventas')+'\n'+T(_mkSol(a.ticket))+'\n'+T(_mkSol(a.pm2))+' / m²':'-')]),
+          fila('Total del período',x=>x.ag.n?fN(x.ag.n)+(x.ag.n===1?' venta':' ventas')+'\n'+T(_mkSol(x.ag.ticket))+'\n'+T(_mkSol(x.ag.pm2))+' / m²':'-')],
+        columnStyles:{0:{halign:'left',fontStyle:'bold',cellWidth:30}},
+        didParseCell:h=>{ if(h.section==='head'&&h.column.index===1) h.cell.styles.fillColor=[202,122,10]; if(h.section==='body'){ if(h.column.index===1) h.cell.styles.fillColor=NUES; if(h.row.index===5+bk.length){ h.cell.styles.fontStyle='bold'; if(h.column.index!==1) h.cell.styles.fillColor=[233,241,254]; } } }});
+
+      // ── Página 4: ventas por proyecto, tipología y mes ──
+      pagina(); const ms=I.meses.slice(-12);
+      titulo('Ventas por proyecto y tipología','Departamentos vendidos cada mes'+(I.meses.length>12?' (últimos 12 meses; precio, ticket y promedio son de todo el período)':'')+'. Más azul = más ventas.',M,17);
+      const fl=[]; I.filas.forEach(x=>{ const g={}; x.ventas.forEach(v=>{ const d=_dormLabel(v.dormitorios); (g[d]=g[d]||[]).push(v); });
+        Object.keys(g).sort((a,b)=>_dormOrden(a)-_dormOrden(b)).forEach((d,i)=>fl.push({x,d,p:i===0,ag:_mkAgg(g[d]),m:ms.map(q=>g[d].filter(v=>(v.fecha_venta||'').slice(0,7)===q).length)})); });
+      const mxM=Math.max(1,...fl.flatMap(f=>f.m));
+      tabla({startY:24, showFoot:'lastPage', styles:{fontSize:7.8,cellPadding:fl.length>24?1.05:1.4},
+        head:[['Proyecto','Tipología','Área','Precio / m²','Ticket',...ms.map(_mkMesLbl),'Prom. / mes']],
+        body:fl.map(f=>[f.p?T(_mkLbl(f.x.k)):'',f.d,f.ag.area.toFixed(0)+' m²',T(_mkSol(f.ag.pm2)),T(_mkSol(f.ag.ticket)),...f.m.map(n=>n||''),_mkVel(f.ag.n/I.nM)]),
+        foot:[['Total','','','','',...ms.map((q,i)=>fN(fl.reduce((s,f)=>s+f.m[i],0))),_mkVel(fl.reduce((s,f)=>s+f.ag.n,0)/I.nM)]],
+        footStyles:{fillColor:[233,241,254],textColor:INK,fontStyle:'bold',halign:'center'},
+        columnStyles:{0:{halign:'left',fontStyle:'bold',cellWidth:48}},
+        didParseCell:h=>{ if(h.section!=='body') return; const f=fl[h.row.index], c=h.column.index-5; if(f.x.nuestro) h.cell.styles.fillColor=NUES;
+          if(c>=0&&c<ms.length&&f.m[c]){ const t=f.m[c]/mxM, a=.12+t*.8; h.cell.styles.fillColor=[59,130,246].map(q=>Math.round(255-(255-q)*a)); h.cell.styles.textColor=t>.45?255:INK; } }});
+
+      // Notas
+      const nota = T('Fuente: estudio de mercado (competencia) y nuestra base de Evolta (proyectos Padova y Mirano). Solo departamentos de '+I.misTipos.join(' y ')+', las tipologías que tenemos. En los nuestros, ventas = minutas (las separaciones no cuentan) y m² = área techada + 50% de la libre. Precio, ticket y área son promedios de las ventas del período.'+(I.hayPrev?' "vs. antes" compara con los '+I.nM+' meses anteriores ("nuevo" = empezó a vender en esos meses o después).':'')+(I.faltan.length?' No aparecen en el estudio: '+I.faltan.join(', ')+'.':''));
+      doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...INK3); let yN=Math.max(doc.lastAutoTable.finalY+7,H-18); if(yN>H-16){ pagina(); yN=18; } doc.text(doc.splitTextToSize(nota,CW),M,yN);
+    });
+    const n=doc.getNumberOfPages();
+    for(let i=1;i<=n;i++){ doc.setPage(i); doc.setDrawColor(...LINEA); doc.line(M,H-10,W-M,H-10); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...INK3);
+      doc.text('Padova · Estudio de mercado',M,H-5.5); doc.text('Página '+i+' de '+n,W-M,H-5.5,{align:'right'}); }
+    if(soloDoc) return doc;
+    doc.save('estudio_mercado_'+(ids.length>1?'helio_orue':ids[0]==='dorue'?'orue':ids[0])+'_'+ahora.getFullYear()+'-'+f2(ahora.getMonth()+1)+'-'+f2(ahora.getDate())+'.pdf');
+  }catch(e){ console.error(e); alert('No se pudo generar el informe: '+e.message); }
+  finally{ _mkInfOcupado=false; if(btn) btn.textContent='Informe PDF'; }
 }
 
 // ══ PESTAÑA RESUMEN ══

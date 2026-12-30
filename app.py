@@ -617,6 +617,9 @@ def calcular_mercado():
     for g in grupos.values():
         if g["lat"] is None or g["lng"] is None:
             continue
+        # El Sheet a veces trae Latitud y Longitud intercambiadas (Lima: lat -12, lng -77)
+        if g["lat"] < g["lng"]:
+            g["lat"], g["lng"] = g["lng"], g["lat"]
         out.append({
             "inmobiliaria":      g["inmobiliaria"],
             "proyecto":          g["proyecto"],
@@ -1042,7 +1045,6 @@ def actualizar_cache():
     global _cache
     ts = datetime.now(LIMA).strftime("%H:%M:%S")
     print(f"\n[{ts}] Actualizando cache desde Google Sheets...")
-    no_leidas = set()
     for key in TABS:
         if key == "presupuesto":
             # Encabezados en fila 5 (0-indexed = 4), datos desde fila 6
@@ -1052,23 +1054,23 @@ def actualizar_cache():
             if raw is None:
                 # No se pudo leer: se mantiene lo que ya había en cache.
                 print(f"   !! {key}: se conserva el cache anterior ({len(_cache.get(key) or []):,} registros)")
-                no_leidas.add(key)
                 continue
         if key == "escritura_publica":
             raw = _etapa_lomas_escritura(raw, _cache.get("flujo_caja") or [])
         if key in TABS_CON_PROYECTO:
             # Prospectos y visitas no traen etapa de Lomas: todo es etapa 5
             fija = "5" if key in ("prospectos", "visitas") else None
-            _cache[key] = _normalizar_proyectos(raw, lomas_etapa_fija=fija)
+            filas = _normalizar_proyectos(raw, lomas_etapa_fija=fija)
+            if key == "ventas":
+                # Las devueltas no entran a _cache["ventas"] (cobranza, funnel, etc.); se guardan
+                # aparte para la Tabla Cruce. Se separan ANTES de publicar: si no, quien abra el
+                # dashboard mientras se leen las demás pestañas vería las devueltas como ventas.
+                _oc = lambda r: str(r.get("EstadoOC", "")).strip()
+                _cache["ventas_devueltas"] = [r for r in filas if _oc(r) == "Devuelto"]
+                filas = [r for r in filas if _oc(r) == "Activo"]
+            _cache[key] = filas
         else:
             _cache[key] = raw
-    # Las ventas devueltas no entran a _cache["ventas"] (cobranza, funnel, etc.); se guardan aparte
-    # solo para que Marketing pueda mostrarlas en Vendidos de la Tabla Cruce con su estado.
-    if "ventas" not in no_leidas:  # si no se leyó, ventas/devueltas ya vienen separadas del ciclo anterior
-        _cache["ventas_devueltas"] = [r for r in _cache["ventas"]
-                                      if str(r.get("EstadoOC", "")).strip() == "Devuelto"]
-        _cache["ventas"] = [r for r in _cache["ventas"]
-                            if str(r.get("EstadoOC", "")).strip() == "Activo"]
     # El canal (ComoSeEntero) de ventas y separaciones es el que trae Evolta en sus reportes,
     # sin reglas propias (16/12/2026: la regla del "último registro de prospecto" se quitó porque
     # no coincidía con la ficha del contacto en Evolta, p. ej. Helio 2105).
