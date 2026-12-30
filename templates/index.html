@@ -14038,7 +14038,7 @@ async function _etlCorrer(){
     if(id && !_meSecOk(id)) el.remove();
   });
   if(me.secciones && me.secciones.length){
-    const first = document.querySelector('.sidebar .nav-item[onclick^="nav("]');
+    const first = document.querySelector(`.sidebar .nav-item[onclick^="nav('${me.secciones[0]}'"]`);
     if(first) nav(me.secciones[0], first);
   }
   // F5: se queda en la sección donde estaba (se guarda por pestaña del navegador)
