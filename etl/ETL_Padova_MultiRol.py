@@ -309,7 +309,7 @@ COLS_VENTAS = [
     'CorrelativoOC','FechaVenta','FechaEntrega_Minuta','FechaDevolucion',
     'Fecha_Registro_Sistema','FechaProspecto',
     'Estado','EstadoOC','NombresTitular','NroDocumentoTitular','TelefonoCelular',
-    'Genero','RangoEdad','Distrito_Procedencia',
+    'Genero','RangoEdad','Distrito_Procedencia','Direccion',
     'ComoSeEntero','FormaContacto','NivelInteres','PerfilCrediticio','MotivoCompra',
     'TipoFinanciamiento','EntidadFinanciamiento',
     'Vendedor','Puesto','Proyecto','Etapa',
