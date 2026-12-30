@@ -256,7 +256,7 @@ def armar(cache):
     otros canales sale de aquí (Crezco puede tener su propio usuario).
 
     Funnel: Convocados (lista de invitados, Excel) → Visitas (asistieron al
-    evento, Excel) → Potenciales (prospectos en Evolta) → Separaciones (Stock de
+    evento, Excel) → Potenciales (prospectos trabajados en Evolta) → Separaciones (Stock de
     Evolta: separados, vendidos y caídos) → Ventas."""
     guardado = _leer()
     prospectos = [r for r in cache.get("prospectos") or [] if _es_crezco(r)]
@@ -296,6 +296,11 @@ def armar(cache):
         if ult > p["ultimo"]:
             p["ultimo"] = ult
         p["asesor"] = p["asesor"] or _titulo(r.get("Responsable"))
+        # ¿Sigue vigente en Evolta? Una persona puede tener más de un prospecto (Helio y Orué)
+        if _txt(r.get("Estado")).upper() != "CERRADO":
+            p["abierto"] = True
+            if _txt(r.get("NivelInteres")) or ult:
+                p["potencial"] = True
 
     # Separaciones (Stock de Evolta): una por departamento, con su estado actual
     separaciones = []
@@ -544,8 +549,10 @@ def armar(cache):
             etapa = "Cayó"
         elif p["separo"] or p.get("tiene_sep"):
             etapa = "Separó"
-        elif p["es_lead"] and (p["interes"] or p["ultimo"]):
-            etapa = "Potencial"     # en Evolta y algún asesor lo trabajó (nivel de interés o último contacto)
+        elif p.get("potencial"):
+            etapa = "Potencial"     # vigente en Evolta y trabajado por un asesor (nivel de interés o último contacto)
+        elif p["es_lead"] and not p.get("abierto"):
+            etapa = "Cerrado"       # todos sus prospectos están cerrados en Evolta
         elif p["asistio"]:
             etapa = "Visitó"
         elif p["convocado"]:

@@ -126,6 +126,7 @@ tr.com-anul td{opacity:.5;text-decoration:line-through}
 .crz-et{display:inline-flex;min-height:22px;align-items:center;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700}
 .crz-et.Convocado{background:var(--mk-inset);color:var(--ink-3)}
 .crz-et.Registrado{background:var(--mk-inset);color:var(--ink-4)}
+.crz-et.Cerrado{background:var(--mk-inset);color:var(--ink-3);border:1px solid var(--line)}
 .crz-num{border:0;background:var(--brand-soft);color:var(--brand);font:inherit;font-weight:700;min-width:30px;padding:3px 10px;border-radius:999px;cursor:pointer}
 .crz-num:hover{background:var(--brand);color:#fff}
 .crz-et.Visitó{background:#e0f2fe;color:#0369a1}
@@ -11914,8 +11915,10 @@ function _crzPintar(){
   const modOk=p=>!_crzMod || (p.modalidades&&p.modalidades.length ? p.modalidades.includes(_crzMod) : p.modalidad===_crzMod);
   const conv=P.filter(p=>p.convocado && enR(p.convocado) && modOk(p));
   const vis=P.filter(p=>p.asistio && enR(p.asistio) && modOk(p));
-  // Potencial = está en Evolta y algún asesor lo trabajó (nivel de interés o último contacto)
+  // Funnel: todos los que un asesor trabajó (aunque después hayan separado o se cerraran).
+  // La etapa Potencial de la tabla son solo los que siguen vigentes.
   const pot=P.filter(p=>p.trabajado && enR(p.registro) && modOk(p));
+  const potVig=pot.filter(p=>p.etapa==='Potencial').length;
   const SEP=(C.separaciones||[]).filter(x=>!R.on || R.en(x.fecha_sep));
   const sepN=SEP.length, venN=SEP.filter(x=>x.estado==='Venta').length, caiN=SEP.filter(x=>x.estado==='Cayó').length, vigN=SEP.filter(x=>x.estado==='Vigente').length;
   const hayAsis=(C.eventos||[]).some(e=>e.asistentes>0);
@@ -11951,7 +11954,7 @@ function _crzPintar(){
   const kpis=`<div class="mk-kpis">
     ${kpi('Convocados',fN(conv.length),'invitados a los eventos'+(_crzMod?' · '+_crzMod.toLowerCase():''),'#94a3b8')}
     ${kpi('Visitas',hayAsis?fN(vis.length):'—',hayAsis?_crzPct(vis.length,conv.length)+' de los convocados llegó'+(acoN?` · +${fN(acoN)} acompañante${acoN===1?'':'s'} (${fN(vis.length+acoN)} personas)`:''):'falta subir quiénes asistieron','#60a5fa')}
-    ${kpi('Potenciales',fN(pot.length),'en Evolta y trabajados por un asesor','#2563eb')}
+    ${kpi('Potenciales',fN(pot.length),`trabajados por un asesor · ${fN(potVig)} vigente${potVig===1?'':'s'} hoy`,'#2563eb')}
     ${kpi('Separaciones',fN(sepN),`${fN(vigN)} vigente${vigN===1?'':'s'} · ${fN(venN)} vendida${venN===1?'':'s'} · ${fN(caiN)} caída${caiN===1?'':'s'}`,'#f59e0b')}
     ${kpi('Ventas',fN(venN),_crzPct(venN,sepN)+' de las separaciones','#16a34a')}
   </div>`;
@@ -12034,7 +12037,8 @@ function _crzPintar(){
   </div>`;
 
   // comunidad
-  const ETS=['Convocado','Visitó','Potencial','Separó','Compró','Cayó','Registrado'];
+  const ETS=['Convocado','Visitó','Potencial','Separó','Compró','Cayó','Cerrado','Registrado'];
+  const ET_TIT={'Potencial':'Vigentes en Evolta y trabajados por un asesor','Cerrado':'Un asesor los cerró en Evolta (no contesta, eligió otro proyecto, etc.)'};
   // Separó, Compró y Cayó cuentan DEPAS (una persona puede tener varias separaciones);
   // al filtrar se ve a quien tiene al menos un depa en ese estado.
   const DEP_EST={'Separó':d=>d.estado!=='Venta'&&d.estado!=='Cayó', 'Compró':d=>d.estado==='Venta', 'Cayó':d=>d.estado==='Cayó'};
@@ -12048,7 +12052,7 @@ function _crzPintar(){
     return ds.map(d=>d.financiamiento?`<div style="white-space:nowrap">${_flEsc(d.financiamiento)}${d.entidad?`<small style="display:block;color:var(--ink-4)">${_flEsc(d.entidad)}</small>`:''}</div>`:`<div style="color:var(--ink-4);white-space:nowrap">Sin dato</div>`).join(''); };
   const filasP=lista.map(p=>`<tr><td><b>${_flEsc(p.nombre||'—')}</b><div style="font-size:11px;color:var(--ink-4);margin-top:2px">${[p.celular,p.proyecto?_flProjShort(p.proyecto):''].filter(Boolean).map(_flEsc).join(' · ')||'&nbsp;'}</div></td><td class="xl-hide" style="display:none">${_flEsc(p.celular||'')}</td><td class="xl-hide" style="display:none">${_flEsc(p.proyecto?_flProjShort(p.proyecto):'')}</td><td><span class="crz-et ${p.etapa}">${p.etapa}</span></td><td style="text-align:left">${_depasTxt(p)}</td><td style="text-align:left">${_finTxt(p)}</td>
       <td>${p.asistio?'Asistió '+_crzF(p.asistio):p.convocado?'Invitado '+_crzF(p.convocado):'—'}</td><td>${_crzF(p.registro)}</td><td>${_flEsc(p.interes||'—')}</td><td>${_crzF(p.ultimo)}</td><td>${_flEsc(p.asesor||'—')}</td></tr>`).join('');
-  const seg=`<div class="mk-seg"><button type="button" class="${!_crzEtapa?'on':''}" onclick="crzEtapa('')">Todos ${fN(P.length)}</button>${ETS.map(e=>`<button type="button" class="${_crzEtapa===e?'on':''}" onclick="crzEtapa('${e}')"${DEP_EST[e]?' title="Cuenta depas, no personas"':''}>${e} ${fN(cnt[e])}</button>`).join('')}</div>`;
+  const seg=`<div class="mk-seg"><button type="button" class="${!_crzEtapa?'on':''}" onclick="crzEtapa('')">Todos ${fN(P.length)}</button>${ETS.map(e=>`<button type="button" class="${_crzEtapa===e?'on':''}" onclick="crzEtapa('${e}')"${DEP_EST[e]?' title="Cuenta depas, no personas"':ET_TIT[e]?` title="${ET_TIT[e]}"`:''}>${e} ${fN(cnt[e])}</button>`).join('')}</div>`;
   const cardCom2=`<div class="mk-card" style="margin-bottom:16px"><div class="mk-card-hd"><div><h3>Tu comunidad</h3><p>Cada persona, la etapa en la que va y sus separaciones · ${fN(sepN)} separaciones: ${fN(vigN)} vigentes, ${fN(venN)} vendidas, ${fN(caiN)} caídas</p></div>
       <button type="button" class="mk-btn" onclick="_exportarTablaExcel('#crz-tbl-per','Crezco_Comunidad','Crezco · Comunidad',document.getElementById('crz-sub').textContent)">↓ Excel</button></div>
     <div class="crz-tools">${seg}<input type="search" placeholder="Buscar nombre, celular o DNI" value="${_flEsc(_crzQ)}" oninput="crzBuscar(this.value)" id="crz-q"></div>
