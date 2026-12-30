@@ -55,10 +55,13 @@ ROLES = {
 }
 
 # Accesos que se suman a un usuario puntual (además de los de su rol).
-# cobranza (Camila) registra el pago de las comisiones de Crezco.
+# cobranza (Camila) registra el pago de las comisiones de Crezco, ve Comercial
+# (director) y puede correr el ETL.
 USUARIO_EXTRA = {
-    "cobranza": {"secciones": ["crezco"], "apis": {"/api/crezco", "/api/crezco/comision", "/api/crezco/proyeccion"},
-                 "permisos": {"comisiones"}},
+    "cobranza": {"secciones": ["crezco", "director"],
+                 "apis": {"/api/crezco", "/api/crezco/comision", "/api/crezco/proyeccion",
+                          "/api/stock", "/api/visitas", "/api/etl/estado", "/api/etl/correr"},
+                 "permisos": {"comisiones", "etl"}},
 }
 
 def _cargar_usuarios():
@@ -1594,7 +1597,7 @@ def api_refresh():
 
 # ── Correr el ETL (GitHub Actions) desde el dashboard ─────────────────────────
 # Necesita en Railway: GITHUB_ETL_TOKEN = token de GitHub con permiso
-# "Actions: Read and write" sobre el repo. Solo usuarios con permiso "etl" (admin).
+# "Actions: Read and write" sobre el repo. Solo usuarios con permiso "etl" (admin y cobranza).
 ETL_REPO = os.getenv("GITHUB_ETL_REPO", "drevillapadova/Padova_Multirol")
 ETL_WORKFLOW = "etl.yml"
 
